@@ -64,8 +64,8 @@ export default function CampaignManager({ initial }: { initial: Campaign[] }) {
                 <td>{c.name}</td>
                 <td><span className="dot" style={{ background: PLATFORMS[c.platform].color }} />{PLATFORMS[c.platform].label}</td>
                 <td><span className={`badge ${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
-                <td>{eur(c.budget)}</td>
-                <td><div className="bar"><i style={{ width: `${c.budget ? Math.min(100, (c.spend / c.budget) * 100) : 0}%` }} /></div></td>
+                <td>{eur(c.budget)}{c.budgetPeriod === "daily" ? " / Tag" : ""}</td>
+                <td>{c.budgetPeriod === "daily" ? <span>{eur(c.spend)}</span> : <div className="bar"><i style={{ width: `${c.budget ? Math.min(100, (c.spend / c.budget) * 100) : 0}%` }} /></div>}</td>
                 <td>{num(c.impressions)}</td>
                 <td>{pct(ctr(c.clicks, c.impressions))}</td>
                 <td>{num(c.conversions)}</td>

@@ -2,3 +2,6 @@ node_modules
 .next
 data/store.json
 next-env.d.ts
+data/google.json
+.env*.local
+.env

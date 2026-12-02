@@ -45,3 +45,9 @@ export async function deleteCampaign(id: string) {
   const list = await read();
   await write(list.filter((c) => c.id !== id));
 }
+
+/** Ersetzt alle Kampagnen einer Plattform (auch Demodaten) durch die synchronisierten. */
+export async function replacePlatformCampaigns(platform: Campaign["platform"], fresh: Campaign[]) {
+  const list = await read();
+  await write([...fresh, ...list.filter((c) => c.platform !== platform)]);
+}

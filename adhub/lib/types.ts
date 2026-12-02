@@ -6,7 +6,8 @@ export interface Campaign {
   name: string;
   platform: Platform;
   status: Status;
-  budget: number; // Gesamtbudget in EUR
+  budget: number; // in EUR
+  budgetPeriod?: "daily" | "total"; // Standard: total
   spend: number;
   impressions: number;
   clicks: number;
