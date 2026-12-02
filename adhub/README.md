@@ -14,3 +14,10 @@ Nächste Schritte: echte API-Anbindungen (Google/Meta/TikTok), Login, Datenbank,
 3. App starten → *Plattformen* → „Mit Google verbinden“ → „Jetzt synchronisieren“.
 
 Der Sync ersetzt alle Google-Kampagnen (auch die Demodaten) durch die echten, inkl. Kosten, Impressionen, Klicks, Conversions. Budget ist bei Google das Tagesbudget.
+
+## Meta Ads anbinden
+1. In `.env.local` `META_APP_ID`, `META_APP_SECRET`, `META_AD_ACCOUNT_ID` setzen.
+2. In der Meta-App (Facebook-Login) `<APP_URL>/api/meta/callback` als gültige OAuth-Redirect-URI eintragen; Berechtigung `ads_read`.
+3. *Plattformen* → „Mit Meta verbinden“ → „Jetzt synchronisieren“.
+
+Das Token gilt ca. 60 Tage; danach zeigt die Kachel „Erneut verbinden“. Conversions = Käufe + Leads aus den Meta-Actions.
