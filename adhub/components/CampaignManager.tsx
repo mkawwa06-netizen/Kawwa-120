@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { Campaign, PLATFORMS, Platform, STATUS_LABEL, Status } from "@/lib/types";
 import { ctr, eur, num, pct } from "@/lib/format";
+import { RANGES, RangeKey, metricsFor } from "@/lib/range";
 
 export default function CampaignManager({ initial }: { initial: Campaign[] }) {
   const [list, setList] = useState(initial);
   const [pf, setPf] = useState<"all" | Platform>("all");
   const [st, setSt] = useState<"all" | Status>("all");
   const [q, setQ] = useState("");
+  const [range, setRange] = useState<RangeKey>("all");
   const [form, setForm] = useState({ name: "", platform: "google" as Platform, budget: "1000" });
   const [err, setErr] = useState("");
 
@@ -50,6 +52,9 @@ export default function CampaignManager({ initial }: { initial: Campaign[] }) {
           <option value="all">Alle Plattformen</option>
           {Object.entries(PLATFORMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
+        <select value={range} onChange={(e) => setRange(e.target.value as RangeKey)} aria-label="Zeitraum">
+          {RANGES.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+        </select>
         <select value={st} onChange={(e) => setSt(e.target.value as any)}>
           <option value="all">Alle Status</option>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -57,25 +62,27 @@ export default function CampaignManager({ initial }: { initial: Campaign[] }) {
       </div>
       <div className="card tw">
         <table>
-          <thead><tr><th>Kampagne</th><th>Plattform</th><th>Status</th><th>Budget</th><th>Verbrauch</th><th>Impr.</th><th>CTR</th><th>Conv.</th><th></th></tr></thead>
+          <thead><tr><th>Kampagne</th><th>Plattform</th><th>Status</th><th>Budget</th><th>Ausgaben</th><th>Impr.</th><th>CTR</th><th>Conv.</th><th></th></tr></thead>
           <tbody>
-            {shown.map((c) => (
+            {shown.map((c) => {
+              const m = metricsFor(c, range);
+              return (
               <tr key={c.id}>
                 <td>{c.name}</td>
                 <td><span className="dot" style={{ background: PLATFORMS[c.platform].color }} />{PLATFORMS[c.platform].label}</td>
                 <td><span className={`badge ${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
                 <td>{eur(c.budget)}{c.budgetPeriod === "daily" ? " / Tag" : ""}</td>
-                <td>{c.budgetPeriod === "daily" ? <span>{eur(c.spend)}</span> : <div className="bar"><i style={{ width: `${c.budget ? Math.min(100, (c.spend / c.budget) * 100) : 0}%` }} /></div>}</td>
-                <td>{num(c.impressions)}</td>
-                <td>{pct(ctr(c.clicks, c.impressions))}</td>
-                <td>{num(c.conversions)}</td>
+                <td>{range !== "all" || c.budgetPeriod === "daily" ? <span>{eur(m.spend)}</span> : <div className="bar"><i style={{ width: `${c.budget ? Math.min(100, (c.spend / c.budget) * 100) : 0}%` }} /></div>}</td>
+                <td>{num(m.impressions)}</td>
+                <td>{pct(ctr(m.clicks, m.impressions))}</td>
+                <td>{num(m.conversions)}</td>
                 <td>
                   {c.status === "active" && <button className="sm" onClick={() => setStatus(c.id, "paused")}>Pausieren</button>}
                   {(c.status === "paused" || c.status === "draft") && <button className="sm" onClick={() => setStatus(c.id, "active")}>{c.status === "draft" ? "Starten" : "Fortsetzen"}</button>}{" "}
                   <button className="sm danger" onClick={() => remove(c.id)}>Löschen</button>
                 </td>
               </tr>
-            ))}
+            );})}
             {!shown.length && <tr><td colSpan={9} style={{ color: "var(--muted)" }}>Keine Kampagnen gefunden.</td></tr>}
           </tbody>
         </table>

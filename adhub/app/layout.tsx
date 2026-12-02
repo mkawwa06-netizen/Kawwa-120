@@ -15,6 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/campaigns">Kampagnen</Link>
             <Link href="/platforms">Plattformen</Link>
           </nav>
+          <form method="post" action="/api/auth/logout"><button>Abmelden</button></form>
         </aside>
         <main className="main">{children}</main>
       </body>

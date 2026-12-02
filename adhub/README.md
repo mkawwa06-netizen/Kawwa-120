@@ -31,3 +31,11 @@ Das Dashboard zeigt 7 / 30 / 90 Tage oder Gesamt (`/?range=30`), mit Vergleich z
 3. *Plattformen* → „Mit TikTok verbinden“ → „Jetzt synchronisieren“.
 
 Beträge werden als EUR angenommen (Währung des Werbekontos wird nicht umgerechnet). Als Startdatum dient das Erstellungsdatum der Kampagne.
+
+## Login
+Setze `ADHUB_PASSWORD` (und optional `ADHUB_SESSION_SECRET`). Alle Seiten und APIs sind dann passwortgeschützt (Session 7 Tage). In Produktion ohne Passwort ist die App gesperrt; lokal im Dev-Modus ohne Passwort bleibt sie offen.
+
+## Automatischer Sync
+- Im Serverprozess: alle `SYNC_INTERVAL_HOURS` Stunden (Standard 6, `0` = aus), erster Lauf 30 s nach dem Start. Das funktioniert nur, wo die App dauerhaft läuft (nicht bei Serverless-Hosting).
+- Extern: `GET /api/cron/sync` mit Header `Authorization: Bearer <CRON_SECRET>`, z. B. von einem Cron-Dienst.
+Es werden nur Plattformen synchronisiert, die konfiguriert und verbunden sind.
