@@ -16,7 +16,7 @@ export default async function Platforms({ searchParams }: { searchParams: { erro
   return (
     <>
       <h1>Plattformen</h1>
-      <p style={{ color: "var(--muted)" }}>Google, Meta und TikTok sind anbindbar, die übrigen Plattformen zeigen noch Demodaten.</p>
+      <p style={{ color: "var(--muted)" }}>Google (inkl. YouTube-Videokampagnen), Meta und TikTok sind anbindbar, die übrigen Plattformen zeigen noch Demodaten.</p>
       {searchParams.error && <p style={{ color: "#dc2626" }}>Fehler: {searchParams.error}</p>}
       {searchParams.connected && <p style={{ color: "var(--ok)" }}>{({ meta: "Meta", tiktok: "TikTok" } as Record<string, string>)[searchParams.connected] ?? "Google"} erfolgreich verbunden.</p>}
       <div className="grid">

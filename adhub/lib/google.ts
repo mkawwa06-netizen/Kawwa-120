@@ -65,7 +65,7 @@ async function accessToken() {
 }
 
 const FIELDS = "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions";
-const QUERY = `SELECT campaign.id, campaign.name, campaign.status, campaign.start_date, campaign.end_date,
+const QUERY = `SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign.start_date, campaign.end_date,
   campaign_budget.amount_micros, ${FIELDS} FROM campaign WHERE campaign.status != 'REMOVED'`;
 const dailyQuery = () => `SELECT campaign.id, segments.date, ${FIELDS} FROM campaign
   WHERE segments.date BETWEEN '${daysAgo(HISTORY_DAYS - 1)}' AND '${daysAgo(0)}' AND campaign.status != 'REMOVED'`;
@@ -116,7 +116,7 @@ export async function fetchCampaigns(): Promise<Campaign[]> {
     return {
       id: `g_${row.campaign.id}`,
       name: row.campaign.name,
-      platform: "google" as const,
+      platform: (row.campaign.advertisingChannelType === "VIDEO" ? "youtube" : "google") as "youtube" | "google",
       status: STATUS[row.campaign.status] ?? "draft",
       budget: Number(row.campaignBudget?.amountMicros ?? 0) / 1e6,
       budgetPeriod: "daily" as const,

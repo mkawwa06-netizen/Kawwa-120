@@ -39,3 +39,12 @@ Setze `ADHUB_PASSWORD` (und optional `ADHUB_SESSION_SECRET`). Alle Seiten und AP
 - Im Serverprozess: alle `SYNC_INTERVAL_HOURS` Stunden (Standard 6, `0` = aus), erster Lauf 30 s nach dem Start. Das funktioniert nur, wo die App dauerhaft läuft (nicht bei Serverless-Hosting).
 - Extern: `GET /api/cron/sync` mit Header `Authorization: Bearer <CRON_SECRET>`, z. B. von einem Cron-Dienst.
 Es werden nur Plattformen synchronisiert, die konfiguriert und verbunden sind.
+
+## YouTube
+YouTube-Anzeigen laufen über Google Ads: Videokampagnen (`advertising_channel_type = VIDEO`) werden beim Google-Sync automatisch als „YouTube“ einsortiert. Eine eigene Verbindung ist nicht nötig.
+
+## Tests
+```bash
+npm test
+```
+Abgedeckt: Zeitraum-Berechnung, Login/Sessions, Speicher (inkl. parallele Schreibvorgänge). Die Plattform-Anbindungen sind nicht automatisiert getestet, da sie echte Konten brauchen.

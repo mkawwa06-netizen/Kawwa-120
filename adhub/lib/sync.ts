@@ -5,6 +5,8 @@ import { replacePlatformCampaigns } from "./store";
 import type { Platform } from "./types";
 
 const connectors = { google, meta, tiktok } as const;
+/** Welche Plattformen ein Konnektor abdeckt (YouTube-Anzeigen laufen über Google Ads). */
+const covers: Record<keyof typeof connectors, Platform[]> = { google: ["google", "youtube"], meta: ["meta"], tiktok: ["tiktok"] };
 type Connected = keyof typeof connectors;
 
 export interface SyncResult { platform: Connected; ok: boolean; synced?: number; error?: string; skipped?: string }
@@ -15,7 +17,7 @@ export async function syncPlatform(platform: Connected): Promise<SyncResult> {
   if (!(await c.getTokens())) return { platform, ok: false, skipped: "nicht verbunden" };
   try {
     const campaigns = await c.fetchCampaigns();
-    await replacePlatformCampaigns(platform as Platform, campaigns);
+    await replacePlatformCampaigns(covers[platform], campaigns);
     await c.markSynced();
     return { platform, ok: true, synced: campaigns.length };
   } catch (e) {

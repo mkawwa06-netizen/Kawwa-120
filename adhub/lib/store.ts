@@ -48,33 +48,44 @@ async function read(): Promise<Campaign[]> {
     return seeded;
   }
 }
+/** Atomar schreiben (temporäre Datei + rename), damit ein Absturz die Datei nie halb beschreibt. */
 async function write(list: Campaign[]) {
   await fs.mkdir(path.dirname(FILE), { recursive: true });
-  await fs.writeFile(FILE, JSON.stringify(list, null, 2));
+  const tmp = `${FILE}.${process.pid}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(list, null, 2));
+  await fs.rename(tmp, FILE);
+}
+
+/** Schreibvorgänge nacheinander ausführen, damit parallele Änderungen (Sync + Nutzer) sich nicht überschreiben. */
+let chain: Promise<unknown> = Promise.resolve();
+function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = chain.then(fn, fn);
+  chain = run.catch(() => undefined);
+  return run;
 }
 
 export const listCampaigns = read;
-export async function createCampaign(c: Omit<Campaign, "id">) {
+export const createCampaign = (c: Omit<Campaign, "id">) => locked(async () => {
   const list = await read();
-  const created = { ...c, id: "c" + Date.now().toString(36) };
+  const created = { ...c, id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
   await write([created, ...list]);
   return created;
-}
-export async function updateCampaign(id: string, patch: Partial<Campaign>) {
+});
+export const updateCampaign = (id: string, patch: Partial<Campaign>) => locked(async () => {
   const list = await read();
   const i = list.findIndex((c) => c.id === id);
   if (i < 0) return null;
   list[i] = { ...list[i], ...patch, id };
   await write(list);
   return list[i];
-}
-export async function deleteCampaign(id: string) {
+});
+export const deleteCampaign = (id: string) => locked(async () => {
   const list = await read();
   await write(list.filter((c) => c.id !== id));
-}
+});
 
-/** Ersetzt alle Kampagnen einer Plattform (auch Demodaten) durch die synchronisierten. */
-export async function replacePlatformCampaigns(platform: Campaign["platform"], fresh: Campaign[]) {
+/** Ersetzt alle Kampagnen der genannten Plattformen (auch Demodaten) durch die synchronisierten. */
+export const replacePlatformCampaigns = (platforms: Campaign["platform"][], fresh: Campaign[]) => locked(async () => {
   const list = await read();
-  await write([...fresh, ...list.filter((c) => c.platform !== platform)]);
-}
+  await write([...fresh, ...list.filter((c) => !platforms.includes(c.platform))]);
+});
