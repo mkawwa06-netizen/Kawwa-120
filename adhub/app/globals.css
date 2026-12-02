@@ -40,3 +40,5 @@ button.sm{padding:4px 10px;font-size:13px}button.danger{color:#dc2626}
 .login .card{width:100%;max-width:340px}
 .side form{margin-top:auto}.side{display:flex;flex-direction:column}
 .side form button{width:100%;text-align:left}
+.delta{white-space:nowrap}
+code{overflow-wrap:anywhere}
