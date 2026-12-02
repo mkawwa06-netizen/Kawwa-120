@@ -6,3 +6,4 @@ data/google.json
 .env*.local
 .env
 data/meta.json
+data/tiktok.json

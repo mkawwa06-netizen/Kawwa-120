@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function PlatformCard({ platform, label, connected, expired, missing, lastSync }: { platform: "google" | "meta"; label: string; connected: boolean; expired?: boolean; missing: string[]; lastSync?: string }) {
+export default function PlatformCard({ platform, label, connected, expired, missing, lastSync }: { platform: "google" | "meta" | "tiktok"; label: string; connected: boolean; expired?: boolean; missing: string[]; lastSync?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");

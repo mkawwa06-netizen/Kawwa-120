@@ -24,3 +24,10 @@ Das Token gilt ca. 60 Tage; danach zeigt die Kachel „Erneut verbinden“. Conv
 
 ## Zeitraum-Filter
 Das Dashboard zeigt 7 / 30 / 90 Tage oder Gesamt (`/?range=30`), mit Vergleich zur gleich langen Vorperiode und Tagesverlauf der Ausgaben. Grundlage sind Tageswerte der letzten 90 Tage pro Kampagne (`daily`), die beide Syncs mitholen. „Gesamt“ nutzt die All-Time-Summen; mehr als 90 Tage Historie wird nicht gespeichert.
+
+## TikTok Ads anbinden
+1. In `.env.local` `TIKTOK_APP_ID`, `TIKTOK_APP_SECRET`, `TIKTOK_ADVERTISER_ID` setzen.
+2. In der TikTok-Marketing-API-App `<APP_URL>/api/tiktok/callback` als Redirect-URL eintragen (Berechtigung für Kampagnen- und Berichtsdaten).
+3. *Plattformen* → „Mit TikTok verbinden“ → „Jetzt synchronisieren“.
+
+Beträge werden als EUR angenommen (Währung des Werbekontos wird nicht umgerechnet). Als Startdatum dient das Erstellungsdatum der Kampagne.
