@@ -1,6 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
-import type { Campaign, Status } from "./types";
+import type { Campaign, DailyMetric, Status } from "./types";
 
 const TOKEN_FILE = path.join(process.cwd(), "data", "meta.json");
 const env = (k: string) => process.env[k]?.trim() || "";
@@ -59,6 +59,30 @@ export async function connectWithCode(code: string) {
   });
 }
 
+const countConversions = (actions: { action_type: string; value: string }[] = []) =>
+  actions.filter((a) => CONVERSION_ACTIONS.includes(a.action_type)).reduce((s, a) => s + Number(a.value), 0);
+
+/** Tageswerte pro Kampagne (letzte 90 Tage) über den Insights-Endpunkt. */
+async function fetchDaily(acct: string, token: string) {
+  const map = new Map<string, DailyMetric[]>();
+  let j: any = await graph(`/${acct}/insights`, {
+    access_token: token, level: "campaign", time_increment: "1", date_preset: "last_90d", limit: "500",
+    fields: "campaign_id,spend,impressions,clicks,actions",
+  });
+  for (;;) {
+    for (const r of j.data ?? []) {
+      const list = map.get(r.campaign_id) ?? [];
+      list.push({ date: r.date_start, spend: Number(r.spend ?? 0), impressions: Number(r.impressions ?? 0), clicks: Number(r.clicks ?? 0), conversions: countConversions(r.actions) });
+      map.set(r.campaign_id, list);
+    }
+    if (!j.paging?.next) break;
+    const res = await fetch(j.paging.next);
+    j = await res.json();
+    if (!res.ok) throw new Error(`Meta API: ${j.error?.message || res.status}`);
+  }
+  return map;
+}
+
 const STATUS: Record<string, Status> = { ACTIVE: "active", PAUSED: "paused", DELETED: "ended", ARCHIVED: "ended" };
 const CONVERSION_ACTIONS = ["purchase", "offsite_conversion.fb_pixel_purchase", "lead", "offsite_conversion.fb_pixel_lead"];
 
@@ -68,6 +92,7 @@ export async function fetchCampaigns(): Promise<Campaign[]> {
   if (isExpired(t)) throw new Error("Meta-Zugang abgelaufen. Bitte erneut verbinden.");
   const acct = "act_" + env("META_AD_ACCOUNT_ID").replace(/^act_/, "");
 
+  const history = await fetchDaily(acct, t.access_token);
   const out: Campaign[] = [];
   let url: string | null = null;
   let first = true;
@@ -99,6 +124,7 @@ export async function fetchCampaigns(): Promise<Campaign[]> {
         conversions: Math.round(conv),
         startDate: (c.start_time ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10),
         endDate: c.stop_time ? c.stop_time.slice(0, 10) : null,
+        daily: (history.get(String(c.id)) ?? []).sort((a, b) => a.date.localeCompare(b.date)),
       });
     }
     url = j.paging?.next ?? null;

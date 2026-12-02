@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { Campaign } from "./types";
+import { HISTORY_DAYS, daysAgo } from "./range";
 
 const FILE = path.join(process.cwd(), "data", "store.json");
 
@@ -13,12 +14,38 @@ const SEED: Campaign[] = [
   { id: "c6", name: "Black Friday Vorbereitung", platform: "meta", status: "draft", budget: 8000, spend: 0, impressions: 0, clicks: 0, conversions: 0, startDate: "2026-11-15", endDate: "2026-11-30" },
 ];
 
+/** Erzeugt deterministische Demo-Tageswerte, passend zu den Gesamtwerten. */
+function withDemoDaily(list: Campaign[]): Campaign[] {
+  const today = daysAgo(0);
+  return list.map((c, ci) => {
+    if (c.status === "draft") return c;
+    const start = new Date(c.startDate).getTime();
+    const end = new Date(c.endDate && c.endDate < today ? c.endDate : today).getTime();
+    const span = Math.max(1, Math.round((end - start) / 864e5) + 1);
+    const daily = [];
+    for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+      const date = daysAgo(i);
+      if (date < c.startDate || date > (c.endDate ?? today) || (c.status === "paused" && i < 14)) continue;
+      const w = 0.7 + 0.6 * Math.abs(Math.sin((i + 1) * (ci + 2.3))); // 0.7–1.3
+      daily.push({
+        date,
+        spend: Math.round((c.spend / span) * w * 100) / 100,
+        impressions: Math.round((c.impressions / span) * w),
+        clicks: Math.round((c.clicks / span) * w),
+        conversions: Math.round((c.conversions / span) * w),
+      });
+    }
+    return { ...c, daily };
+  });
+}
+
 async function read(): Promise<Campaign[]> {
   try {
     return JSON.parse(await fs.readFile(FILE, "utf8"));
   } catch {
-    await write(SEED);
-    return SEED;
+    const seeded = withDemoDaily(SEED);
+    await write(seeded);
+    return seeded;
   }
 }
 async function write(list: Campaign[]) {

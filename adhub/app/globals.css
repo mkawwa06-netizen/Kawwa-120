@@ -29,3 +29,10 @@ button.sm{padding:4px 10px;font-size:13px}button.danger{color:#dc2626}
 .chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--muted)}
 .chart .col i{width:100%;border-radius:6px 6px 0 0;display:block}
 @media(max-width:700px){body{flex-direction:column}.side{width:100%;border-right:0;border-bottom:1px solid var(--line)}.side nav{flex-direction:row}.main{padding:16px}}
+.tab{padding:6px 14px;border-radius:99px;border:1px solid var(--line);color:var(--text);text-decoration:none;background:var(--card);font-size:14px}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.spark{display:flex;align-items:flex-end;gap:2px;height:140px}
+.spark i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:1px;opacity:.85}
+.spark i:hover{opacity:1}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.delta{font-size:12px;margin-left:6px}.delta.up{color:var(--ok)}.delta.down{color:#dc2626}

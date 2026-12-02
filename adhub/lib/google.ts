@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
-import type { Campaign, Status } from "./types";
+import type { Campaign, DailyMetric, Status } from "./types";
+import { HISTORY_DAYS, daysAgo } from "./range";
 
 const TOKEN_FILE = path.join(process.cwd(), "data", "google.json");
 const env = (k: string) => process.env[k]?.trim() || "";
@@ -63,11 +64,28 @@ async function accessToken() {
   return (await tokenRequest({ refresh_token: t.refresh_token, grant_type: "refresh_token" })).access_token;
 }
 
+const FIELDS = "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions";
 const QUERY = `SELECT campaign.id, campaign.name, campaign.status, campaign.start_date, campaign.end_date,
-  campaign_budget.amount_micros, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions
-  FROM campaign WHERE campaign.status != 'REMOVED'`;
+  campaign_budget.amount_micros, ${FIELDS} FROM campaign WHERE campaign.status != 'REMOVED'`;
+const dailyQuery = () => `SELECT campaign.id, segments.date, ${FIELDS} FROM campaign
+  WHERE segments.date BETWEEN '${daysAgo(HISTORY_DAYS - 1)}' AND '${daysAgo(0)}' AND campaign.status != 'REMOVED'`;
 
 const STATUS: Record<string, Status> = { ENABLED: "active", PAUSED: "paused", REMOVED: "ended" };
+
+async function search(query: string, headers: Record<string, string>, cid: string) {
+  const rows: any[] = [];
+  let pageToken: string | undefined;
+  do {
+    const r = await fetch(`https://googleads.googleapis.com/${apiVersion()}/customers/${cid}/googleAds:search`, {
+      method: "POST", headers, body: JSON.stringify({ query, pageToken }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(`Google Ads API: ${j.error?.message || r.status}`);
+    rows.push(...(j.results ?? []));
+    pageToken = j.nextPageToken;
+  } while (pageToken);
+  return rows;
+}
 
 export async function fetchCampaigns(): Promise<Campaign[]> {
   const cid = env("GOOGLE_ADS_CUSTOMER_ID").replace(/-/g, "");
@@ -78,32 +96,37 @@ export async function fetchCampaigns(): Promise<Campaign[]> {
   };
   if (env("GOOGLE_ADS_LOGIN_CUSTOMER_ID")) headers["login-customer-id"] = env("GOOGLE_ADS_LOGIN_CUSTOMER_ID").replace(/-/g, "");
 
-  const out: Campaign[] = [];
-  let pageToken: string | undefined;
-  do {
-    const r = await fetch(`https://googleads.googleapis.com/${apiVersion()}/customers/${cid}/googleAds:search`, {
-      method: "POST", headers, body: JSON.stringify({ query: QUERY, pageToken }),
+  const [rows, dailyRows] = await Promise.all([search(QUERY, headers, cid), search(dailyQuery(), headers, cid)]);
+
+  const daily = new Map<string, DailyMetric[]>();
+  for (const row of dailyRows) {
+    const list = daily.get(String(row.campaign.id)) ?? [];
+    list.push({
+      date: row.segments.date,
+      spend: Number(row.metrics?.costMicros ?? 0) / 1e6,
+      impressions: Number(row.metrics?.impressions ?? 0),
+      clicks: Number(row.metrics?.clicks ?? 0),
+      conversions: Number(row.metrics?.conversions ?? 0),
     });
-    const j = await r.json();
-    if (!r.ok) throw new Error(`Google Ads API: ${j.error?.message || r.status}`);
-    for (const row of j.results ?? []) {
-      const end = row.campaign.endDate;
-      out.push({
-        id: `g_${row.campaign.id}`,
-        name: row.campaign.name,
-        platform: "google",
-        status: STATUS[row.campaign.status] ?? "draft",
-        budget: Number(row.campaignBudget?.amountMicros ?? 0) / 1e6,
-        budgetPeriod: "daily",
-        spend: Number(row.metrics?.costMicros ?? 0) / 1e6,
-        impressions: Number(row.metrics?.impressions ?? 0),
-        clicks: Number(row.metrics?.clicks ?? 0),
-        conversions: Math.round(Number(row.metrics?.conversions ?? 0)),
-        startDate: row.campaign.startDate,
-        endDate: end && !end.startsWith("2037") ? end : null,
-      });
-    }
-    pageToken = j.nextPageToken;
-  } while (pageToken);
-  return out;
+    daily.set(String(row.campaign.id), list);
+  }
+
+  return rows.map((row) => {
+    const end = row.campaign.endDate;
+    return {
+      id: `g_${row.campaign.id}`,
+      name: row.campaign.name,
+      platform: "google" as const,
+      status: STATUS[row.campaign.status] ?? "draft",
+      budget: Number(row.campaignBudget?.amountMicros ?? 0) / 1e6,
+      budgetPeriod: "daily" as const,
+      spend: Number(row.metrics?.costMicros ?? 0) / 1e6,
+      impressions: Number(row.metrics?.impressions ?? 0),
+      clicks: Number(row.metrics?.clicks ?? 0),
+      conversions: Math.round(Number(row.metrics?.conversions ?? 0)),
+      startDate: row.campaign.startDate,
+      endDate: end && !end.startsWith("2037") ? end : null,
+      daily: (daily.get(String(row.campaign.id)) ?? []).sort((a, b) => a.date.localeCompare(b.date)),
+    };
+  });
 }

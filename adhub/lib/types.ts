@@ -1,6 +1,14 @@
 export type Platform = "google" | "meta" | "tiktok" | "linkedin" | "youtube";
 export type Status = "active" | "paused" | "draft" | "ended";
 
+export interface DailyMetric {
+  date: string; // YYYY-MM-DD
+  spend: number;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -14,6 +22,7 @@ export interface Campaign {
   conversions: number;
   startDate: string; // ISO
   endDate: string | null;
+  daily?: DailyMetric[]; // letzte 90 Tage, falls verfügbar
 }
 
 export const PLATFORMS: Record<Platform, { label: string; color: string }> = {

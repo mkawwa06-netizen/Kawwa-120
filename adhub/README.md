@@ -21,3 +21,6 @@ Der Sync ersetzt alle Google-Kampagnen (auch die Demodaten) durch die echten, in
 3. *Plattformen* → „Mit Meta verbinden“ → „Jetzt synchronisieren“.
 
 Das Token gilt ca. 60 Tage; danach zeigt die Kachel „Erneut verbinden“. Conversions = Käufe + Leads aus den Meta-Actions.
+
+## Zeitraum-Filter
+Das Dashboard zeigt 7 / 30 / 90 Tage oder Gesamt (`/?range=30`), mit Vergleich zur gleich langen Vorperiode und Tagesverlauf der Ausgaben. Grundlage sind Tageswerte der letzten 90 Tage pro Kampagne (`daily`), die beide Syncs mitholen. „Gesamt“ nutzt die All-Time-Summen; mehr als 90 Tage Historie wird nicht gespeichert.
