@@ -48,3 +48,6 @@ YouTube-Anzeigen laufen über Google Ads: Videokampagnen (`advertising_channel_t
 npm test
 ```
 Abgedeckt: Zeitraum-Berechnung, Login/Sessions, Speicher (inkl. parallele Schreibvorgänge). Die Plattform-Anbindungen sind nicht automatisiert getestet, da sie echte Konten brauchen.
+
+## Online stellen (Render)
+Im Repo liegen `render.yaml` und ein `Dockerfile`. Auf render.com: *New → Blueprint* → dieses Repository wählen, `ADHUB_PASSWORD` setzen und nach dem ersten Start `APP_URL` auf die vergebene Adresse stellen. Die Daten liegen auf einer Disk unter `/data` (`DATA_DIR`), die es nur in bezahlten Plänen gibt. Redirect-URIs bei Google/Meta/TikTok müssen dann auf `<APP_URL>/api/<plattform>/callback` zeigen.

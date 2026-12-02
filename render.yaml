@@ -1,0 +1,19 @@
+# Render-Blueprint: Dashboard → New → Blueprint → dieses Repository wählen.
+services:
+  - type: web
+    name: adhub
+    runtime: docker
+    rootDir: adhub
+    plan: starter            # Dauerhafter Speicher (Disk) gibt es nur in bezahlten Plänen
+    healthCheckPath: /login
+    disk:
+      name: adhub-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: ADHUB_PASSWORD  # Passwort für den Login – selbst eintragen
+        sync: false
+      - key: APP_URL         # z. B. https://adhub.onrender.com (nach dem ersten Deploy eintragen)
+        sync: false
+      - key: SYNC_INTERVAL_HOURS
+        value: "6"

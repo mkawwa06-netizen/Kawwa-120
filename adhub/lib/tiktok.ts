@@ -3,7 +3,7 @@ import path from "path";
 import type { Campaign, DailyMetric, Status } from "./types";
 import { HISTORY_DAYS, daysAgo } from "./range";
 
-const TOKEN_FILE = path.join(process.cwd(), "data", "tiktok.json");
+const TOKEN_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "tiktok.json");
 const env = (k: string) => process.env[k]?.trim() || "";
 const appUrl = () => env("APP_URL") || "http://localhost:3000";
 export const redirectUri = () => `${appUrl()}/api/tiktok/callback`;

@@ -2,7 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import type { Campaign, DailyMetric, Status } from "./types";
 
-const TOKEN_FILE = path.join(process.cwd(), "data", "meta.json");
+const TOKEN_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "meta.json");
 const env = (k: string) => process.env[k]?.trim() || "";
 const appUrl = () => env("APP_URL") || "http://localhost:3000";
 export const redirectUri = () => `${appUrl()}/api/meta/callback`;

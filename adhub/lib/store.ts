@@ -3,7 +3,7 @@ import path from "path";
 import { Campaign } from "./types";
 import { HISTORY_DAYS, daysAgo } from "./range";
 
-const FILE = path.join(process.cwd(), "data", "store.json");
+const FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "store.json");
 
 const SEED: Campaign[] = [
   { id: "c1", name: "Sommer-Sale 2026", platform: "google", status: "active", budget: 5000, spend: 3120, impressions: 412000, clicks: 9800, conversions: 410, startDate: "2026-06-01", endDate: null },
