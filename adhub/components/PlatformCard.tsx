@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 export default function PlatformCard({ platform, label, connected, expired, missing, lastSync }: { platform: "google" | "meta" | "tiktok"; label: string; connected: boolean; expired?: boolean; missing: string[]; lastSync?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function sync() {
-    setBusy(true); setMsg("");
+    setBusy(true); setMsg(null);
     const r = await fetch(`/api/${platform}/sync`, { method: "POST" });
     const j = await r.json();
-    setMsg(r.ok ? `${j.synced} Kampagnen synchronisiert.` : j.error);
+    setMsg(r.ok ? { ok: true, text: `Fertig. ${j.synced} Kampagnen aktualisiert.` } : { ok: false, text: `Das hat nicht geklappt: ${j.error}` });
     setBusy(false);
     if (r.ok) router.refresh();
   }
@@ -21,18 +21,32 @@ export default function PlatformCard({ platform, label, connected, expired, miss
   }
 
   if (missing.length)
-    return <p style={{ color: "var(--warn)", fontSize: 13 }}>Einrichtung nötig: <code>{missing.join(", ")}</code> in <code>.env.local</code> setzen (siehe <code>.env.example</code>).</p>;
-  if (!connected || expired) return <>{expired && <p style={{ color: "var(--warn)", fontSize: 13 }}>Zugang abgelaufen.</p>}<a href={`/api/${platform}/connect`}><button className="primary">{expired ? "Erneut" : "Mit"} {label} verbinden</button></a></>;
+    return (
+      <>
+        <p className="small" style={{ margin: 0 }}>Das ist noch nicht eingerichtet. Bitte melde dich bei der Person, die AdHub für dich betreut.</p>
+        <details className="admin">
+          <summary>Für Administratoren</summary>
+          Diese Einstellungen fehlen in <code>.env.local</code>: <code>{missing.join(", ")}</code> (siehe <code>.env.example</code>).
+        </details>
+      </>
+    );
+  if (!connected || expired)
+    return (
+      <>
+        {expired && <p style={{ color: "var(--warn)", margin: 0 }}>Die Verbindung ist abgelaufen. Bitte verbinde dein Konto neu.</p>}
+        <a href={`/api/${platform}/connect`}><button className="primary">{expired ? "Neu verbinden" : `Mit ${label} verbinden`}</button></a>
+        <p className="small" style={{ margin: 0 }}>Du meldest dich bei {label} an und erlaubst AdHub, deine Zahlen zu lesen. AdHub ändert nichts an deinen Anzeigen.</p>
+      </>
+    );
   return (
     <>
-      <div className="row" style={{ marginBottom: 6 }}>
-        <button className="primary" onClick={sync} disabled={busy}>{busy ? "Synchronisiere …" : "Jetzt synchronisieren"}</button>
-        <button onClick={disconnect}>Trennen</button>
+      <p style={{ margin: 0, color: "var(--ok)" }}><b>✓ Verbunden</b></p>
+      <p className="small" style={{ margin: 0 }}>{lastSync ? `Zuletzt aktualisiert: ${new Date(lastSync).toLocaleString("de-DE")}` : "Noch nicht aktualisiert."} Die Zahlen werden automatisch aktuell gehalten.</p>
+      <div className="row">
+        <button className="primary" onClick={sync} disabled={busy}>{busy ? "Einen Moment …" : "Jetzt aktualisieren"}</button>
+        <button onClick={disconnect}>Verbindung trennen</button>
       </div>
-      <div style={{ fontSize: 13, color: "var(--muted)" }}>
-        Verbunden{lastSync ? ` · letzter Sync ${new Date(lastSync).toLocaleString("de-DE")}` : " · noch nicht synchronisiert"}
-      </div>
-      {msg && <div style={{ fontSize: 13 }}>{msg}</div>}
+      {msg && <p role="status" style={{ margin: 0, color: msg.ok ? "var(--ok)" : "#dc2626" }}>{msg.text}</p>}
     </>
   );
 }

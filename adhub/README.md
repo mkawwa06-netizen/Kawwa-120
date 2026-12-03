@@ -51,3 +51,6 @@ Abgedeckt: Zeitraum-Berechnung, Login/Sessions, Speicher (inkl. parallele Schrei
 
 ## Online stellen (Render)
 Im Repo liegen `render.yaml` und ein `Dockerfile`. Auf render.com: *New → Blueprint* → dieses Repository wählen, `ADHUB_PASSWORD` setzen und nach dem ersten Start `APP_URL` auf die vergebene Adresse stellen. Die Daten liegen auf einer Disk unter `/data` (`DATA_DIR`), die es nur in bezahlten Plänen gibt. Redirect-URIs bei Google/Meta/TikTok müssen dann auf `<APP_URL>/api/<plattform>/callback` zeigen.
+
+## Für Kunden gedacht
+Die Oberfläche nutzt einfache Wörter (Aufrufe, Klicks, Ergebnisse statt Impressionen/CTR/Conversions, siehe `lib/plain.ts`), fasst die Zahlen in einem Satz zusammen, zeigt kurze Hinweise („Das fällt auf“) und hat eine Hilfe-Seite. AdHub liest nur; Kampagnen aus Plattform-Konten sind „nur ansehen“. Technische Einstellungen sind für Kunden hinter „Für Administratoren“ versteckt. Auf dem Handy werden Tabellen zu Karten.
