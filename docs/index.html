@@ -58,6 +58,15 @@ section{padding-block:72px}
 .bars i{flex:1;background:var(--accent);opacity:.8;border-radius:2px 2px 0 0}
 .mock .tip{border-left:4px solid var(--ok);padding-left:10px;font-size:14px}
 
+/* Willkommensangebot */
+.offer{background:var(--soft);border:1px solid var(--accent);border-radius:18px;padding:28px;display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center}
+.offer .tag{color:var(--accent);border-color:var(--accent)}
+.offer h2{margin:10px 0 8px}
+.offer p{color:var(--muted)}
+.offer ul{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
+.offer li::before{content:"✓";color:var(--ok);font-weight:700;margin-right:8px}
+.offer .cta{align-items:center}
+
 /* Schritte, Funktionen */
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;counter-reset:s}
 .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;counter-increment:s}
@@ -99,7 +108,7 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-betwee
 footer a{color:var(--muted)}
 
 @media (max-width:860px){
-  .herogrid,.contact{grid-template-columns:1fr}
+  .herogrid,.contact,.offer{grid-template-columns:1fr}
   .steps,.plans{grid-template-columns:1fr}
   header nav a:not(.btn){display:none}
   section{padding-block:52px}
@@ -150,7 +159,24 @@ footer a{color:var(--muted)}
   </div>
 </section>
 
-<section style="padding-top:0">
+<section style="padding-block:0 8px">
+  <div class="w">
+    <!-- ACHTUNG: Angebotsinhalte (Laufzeiten, Rabatte) sind Platzhalter, siehe OFFERS im Skript. Keine künstliche Verknappung angeben, solange sie nicht stimmt. -->
+    <div class="offer" id="offer">
+      <div>
+        <span class="tag" id="o-tag">Willkommensangebot</span>
+        <h2 id="o-title"></h2>
+        <p id="o-sub"></p>
+      </div>
+      <div>
+        <ul id="o-list"></ul>
+        <div class="cta"><a class="btn p" id="o-cta" href="#kontakt"></a><span class="hint" id="o-fine" style="margin:0"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:56px">
   <div class="w">
     <p class="eyebrow">So funktioniert es</p>
     <h2>In drei Schritten zu deinen Zahlen</h2>
@@ -292,6 +318,30 @@ footer a{color:var(--muted)}
 // Vor der Veröffentlichung eintragen: E-Mail-Adresse für Anfragen.
 const CONTACT_EMAIL = "";
 
+// Platzhalter: Angebote vor der Veröffentlichung festlegen.
+const OFFERS = {
+  privat:{
+    title:"Starte kostenlos und teste Business 14 Tage gratis",
+    sub:"Der Starter bleibt dauerhaft kostenlos. Zum Kennenlernen bekommst du zusätzlich die Business-Funktionen für 14 Tage.",
+    list:["Keine Zahlungsdaten nötig","Läuft nach 14 Tagen automatisch im kostenlosen Starter weiter","Verbinde dein Konto in wenigen Minuten"],
+    cta:"Angebot sichern", topic:0, fine:"Kein Abo, keine automatische Verlängerung."
+  },
+  firma:{
+    title:"Frühzugang für Unternehmen: 60 Tage Business kostenlos, mit persönlicher Einrichtung",
+    sub:"Wir richten AdHub gemeinsam mit euch ein und prüfen nach 60 Tagen, ob es euch hilft. Ohne Verpflichtung.",
+    list:["Persönliche Einrichtung und Schulung für das Team","Eure Wünsche fließen direkt in die Weiterentwicklung ein","Danach: Business-Preis mit Frühzugangs-Rabatt für das erste Jahr"],
+    cta:"Frühzugang anfragen", topic:1, fine:"Unverbindlich und ohne automatische Verlängerung."
+  }
+};
+function setOffer(a){
+  const o = OFFERS[a];
+  document.getElementById("o-title").textContent = o.title;
+  document.getElementById("o-sub").textContent = o.sub;
+  const ul = document.getElementById("o-list"); ul.replaceChildren(...o.list.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+  const cta = document.getElementById("o-cta"); cta.textContent = o.cta; cta.dataset.topic = a === "firma" ? "Business" : "Starter";
+  document.getElementById("o-fine").textContent = o.fine;
+}
+
 const COPY = {
   privat:{
     title:"Deine Werbung auf einen Blick. Ohne Fachchinesisch.",
@@ -313,13 +363,14 @@ function setAud(a, push){
   const cta = document.getElementById("h-cta2"); cta.textContent = c.cta2; cta.href = a === "firma" ? "#kontakt" : "#preise";
   document.getElementById("f-title").textContent = c.f;
   document.getElementById("c-type").selectedIndex = a === "firma" ? 1 : 0;
+  setOffer(a);
   if (push) { try { history.replaceState(null, "", a === "firma" ? "#unternehmen" : "#privat"); } catch (e) {} }
 }
 document.querySelector(".switch").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setAud(b.dataset.aud, true); });
-if (location.hash === "#unternehmen") setAud("firma", false);
+if (location.hash === "#unternehmen") setAud("firma", false); else setOffer("privat");
 
 for (const a of document.querySelectorAll("[data-topic]")) a.addEventListener("click", () => {
-  document.getElementById("c-type").selectedIndex = a.dataset.topic === "Enterprise" ? 2 : 1;
+  document.getElementById("c-type").selectedIndex = a.dataset.topic === "Enterprise" ? 2 : a.dataset.topic === "Starter" ? 0 : 1;
 });
 
 document.getElementById("cform").addEventListener("submit", e => {
@@ -329,7 +380,7 @@ document.getElementById("cform").addEventListener("submit", e => {
   if (!name || !/^\S+@\S+\.\S+$/.test(mail)) { msg.textContent = "Bitte gib deinen Namen und eine gültige E-Mail-Adresse an."; msg.style.color = "var(--warn)"; return; }
   if (!CONTACT_EMAIL) { msg.textContent = "Die Kontaktadresse ist noch nicht hinterlegt. Bitte versuche es später noch einmal."; msg.style.color = "var(--warn)"; return; }
   const body = `Name: ${name}\nE-Mail: ${mail}\nIch bin: ${document.getElementById("c-type").value}\n\n${document.getElementById("c-msg").value}`;
-  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("AdHub Anfrage")}&body=${encodeURIComponent(body)}`;
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("AdHub Anfrage: " + document.getElementById("o-title").textContent)}&body=${encodeURIComponent(body)}`;
   msg.textContent = "Dein E-Mail-Programm öffnet sich. Sende die Nachricht dort ab."; msg.style.color = "var(--ok)";
 });
 </script>
