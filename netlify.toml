@@ -1,0 +1,10 @@
+# Plain static site: a single hand-written HTML page, no framework or build step.
+[build]
+  publish = "."
+  command = ""
+
+# The repo has no index.html, so serve the invitation page at the site root.
+[[redirects]]
+  from = "/"
+  to = "/einladung.html"
+  status = 200
