@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AdHub – Deine Werbung an einem Ort</title>
+<meta name="description" content="AdHub zeigt dir die Zahlen aus Google, Meta und TikTok in einfacher Sprache. Für Selbstständige und für Unternehmen mit mehreren Marken und Filialen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --fg:#161a29; --muted:#5d6478; --line:#e2e5ef;
+  --accent:#4f46e5; --accent-fg:#ffffff; --soft:#eceafd; --ok:#15803d; --warn:#b45309;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --head:"Space Grotesk","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0e1016; --card:#171a23; --fg:#eceef6; --muted:#a0a8bc; --line:#272b38;
+  --accent:#8b83ff; --accent-fg:#10101a; --soft:#1f1e38; --ok:#4ade80; --warn:#fbbf24; color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--font)}
+a{color:var(--accent)}
+.w{max-width:1100px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--head);letter-spacing:-.015em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.08;font-weight:700}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.15;font-weight:600}
+h3{font-size:19px;font-weight:600}
+p{margin:0}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;font:600 16px var(--font);text-decoration:none;border:1px solid var(--line);color:var(--fg);background:var(--card);cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+header .w{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.logo{font:700 22px var(--head);color:var(--accent);text-decoration:none}
+header nav{display:flex;gap:24px;align-items:center}
+header nav a:not(.btn){color:var(--fg);text-decoration:none;font-size:15px}
+header nav a:not(.btn):hover{color:var(--accent)}
+section{padding-block:72px}
+.eyebrow{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:10px}
+
+/* Hero */
+.hero{padding-block:56px 72px}
+.switch{display:inline-flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:28px}
+.switch button{border:0;background:none;color:var(--fg);font:500 15px var(--font);padding:9px 18px;border-radius:9px;cursor:pointer}
+.switch button[aria-selected=true]{background:var(--accent);color:var(--accent-fg)}
+.herogrid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.hero p.sub{font-size:20px;color:var(--muted);margin:20px 0 28px;max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.hint{font-size:14px;color:var(--muted);margin-top:14px}
+.mock{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px;box-shadow:0 12px 40px -18px rgba(20,20,60,.25)}
+.mock .top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.mock .big{font:700 34px var(--head)}
+.mock .sentence{font-size:15px}
+.mock .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mock .row div{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.mock .row b{display:block;font:600 18px var(--head);color:var(--fg)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:70px}
+.bars i{flex:1;background:var(--accent);opacity:.8;border-radius:2px 2px 0 0}
+.mock .tip{border-left:4px solid var(--ok);padding-left:10px;font-size:14px}
+
+/* Willkommensangebot */
+.offer{background:var(--soft);border:1px solid var(--accent);border-radius:18px;padding:28px;display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:center}
+.offer .tag{color:var(--accent);border-color:var(--accent)}
+.offer h2{margin:10px 0 8px}
+.offer p{color:var(--muted)}
+.offer ul{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
+.offer li::before{content:"✓";color:var(--ok);font-weight:700;margin-right:8px}
+.offer .cta{align-items:center}
+
+/* Schritte, Funktionen */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;counter-increment:s}
+.step::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--accent);font:700 16px var(--head);margin-bottom:14px}
+.step p{color:var(--muted);margin-top:6px}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:36px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.f p{color:var(--muted);font-size:15px}
+.tag{align-self:flex-start;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.tag.ok{color:var(--ok)}.tag.soon{color:var(--warn)}
+body[data-aud=privat] .f[data-for=firma]{display:none}
+body[data-aud=firma] .f[data-for=privat]{display:none}
+
+/* Preise */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;align-items:stretch}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.plan.hl{border:2px solid var(--accent)}
+.plan .for{color:var(--muted);font-size:15px}
+.price{font:700 38px var(--head)}
+.price small{font:400 15px var(--font);color:var(--muted)}
+.plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px;flex:1}
+.plan li::before{content:"✓";color:var(--ok);font-weight:700;margin-right:8px}
+.plan li.soon::before{content:"○";color:var(--warn)}
+.fine{font-size:14px;color:var(--muted);margin-top:18px}
+
+/* Vertrauen, FAQ, Kontakt */
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:32px}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;font-size:18px}
+details p{color:var(--muted);margin-top:8px;max-width:60em}
+.contact{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+input,textarea,select{font:16px var(--font);padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--fg);width:100%}
+textarea{min-height:100px;resize:vertical}
+#cmsg{font-size:14px;min-height:1.4em}
+footer{border-top:1px solid var(--line);padding-block:32px;color:var(--muted);font-size:14px}
+footer .w{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:var(--muted)}
+
+@media (max-width:860px){
+  .herogrid,.contact,.offer{grid-template-columns:1fr}
+  .steps,.plans{grid-template-columns:1fr}
+  header nav a:not(.btn){display:none}
+  section{padding-block:52px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body data-aud="privat">
+
+<header>
+  <div class="w">
+    <a class="logo" href="#top">◆ AdHub</a>
+    <nav aria-label="Hauptmenü">
+      <a href="#funktionen">Funktionen</a>
+      <a href="#preise">Preise</a>
+      <a href="#faq">Fragen</a>
+      <a class="btn p" href="demo/">Demo ansehen</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="w">
+    <div class="switch" role="tablist" aria-label="Für wen?">
+      <button role="tab" id="t-privat" data-aud="privat" aria-selected="true">Für Selbstständige &amp; Privat</button>
+      <button role="tab" id="t-firma" data-aud="firma" aria-selected="false">Für Unternehmen &amp; Händler</button>
+    </div>
+    <div class="herogrid">
+      <div>
+        <h1 id="h-title">Deine Werbung auf einen Blick. Ohne Fachchinesisch.</h1>
+        <p class="sub" id="h-sub">AdHub holt die Zahlen aus Google, Meta und TikTok an einen Ort und erklärt sie in einfachen Sätzen. Du siehst sofort, was dein Geld bringt.</p>
+        <div class="cta">
+          <a class="btn p" href="demo/">Demo ausprobieren</a>
+          <a class="btn" id="h-cta2" href="#preise">Preise ansehen</a>
+        </div>
+        <p class="hint">Die Demo läuft mit Beispieldaten und braucht keine Anmeldung.</p>
+      </div>
+      <div class="mock" aria-hidden="true">
+        <div class="top"><span>Übersicht · letzte 30 Tage</span><span>Beispiel</span></div>
+        <div class="big">2.829 €</div>
+        <p class="sentence">Deine Anzeigen wurden 280.242-mal gezeigt und 5.305-mal angeklickt. Daraus sind 186 Ergebnisse entstanden.</p>
+        <div class="bars"><i style="height:80%"></i><i style="height:70%"></i><i style="height:90%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:75%"></i><i style="height:95%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:88%"></i><i style="height:66%"></i><i style="height:72%"></i><i style="height:92%"></i></div>
+        <div class="row"><div><b>5.305</b>Klicks</div><div><b>186</b>Ergebnisse</div><div><b>15 €</b>pro Ergebnis</div></div>
+        <div class="tip">Am günstigsten läuft „Retargeting Warenkorb“.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-block:0 8px">
+  <div class="w">
+    <!-- ACHTUNG: Angebotsinhalte (Laufzeiten, Rabatte) sind Platzhalter, siehe OFFERS im Skript. Keine künstliche Verknappung angeben, solange sie nicht stimmt. -->
+    <div class="offer" id="offer">
+      <div>
+        <span class="tag" id="o-tag">Willkommensangebot</span>
+        <h2 id="o-title"></h2>
+        <p id="o-sub"></p>
+      </div>
+      <div>
+        <ul id="o-list"></ul>
+        <div class="cta"><a class="btn p" id="o-cta" href="#kontakt"></a><span class="hint" id="o-fine" style="margin:0"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:56px">
+  <div class="w">
+    <p class="eyebrow">So funktioniert es</p>
+    <h2>In drei Schritten zu deinen Zahlen</h2>
+    <div class="steps">
+      <div class="step"><h3>Konto verbinden</h3><p>Du meldest dich bei Google, Meta oder TikTok an und erlaubst AdHub, Zahlen zu lesen. Du kannst die Verbindung jederzeit trennen.</p></div>
+      <div class="step"><h3>Zahlen ansehen</h3><p>AdHub zeigt Ausgaben, Klicks und Ergebnisse. Ein Satz erklärt dir, was das bedeutet.</p></div>
+      <div class="step"><h3>Besser entscheiden</h3><p>Kurze Hinweise zeigen dir, was gut läuft und wo sich ein Blick lohnt.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="funktionen" style="background:var(--card);border-block:1px solid var(--line)">
+  <div class="w">
+    <p class="eyebrow">Funktionen</p>
+    <h2 id="f-title">Alles, was du für den Überblick brauchst</h2>
+    <div class="feat">
+      <div class="f"><span class="tag ok">Beta</span><h3>Google, Meta und TikTok</h3><p>Kampagnen und Zahlen aus deinen Werbekonten an einem Ort. YouTube-Anzeigen kommen über dein Google-Konto.</p></div>
+      <div class="f"><span class="tag ok">Verfügbar</span><h3>Einfache Sprache</h3><p>Aufrufe, Klicks, Ergebnisse. Jede Kennzahl hat eine kurze Erklärung.</p></div>
+      <div class="f"><span class="tag ok">Verfügbar</span><h3>Zeitraum &amp; Vergleich</h3><p>7, 30 oder 90 Tage, mit Vergleich zum Zeitraum davor.</p></div>
+      <div class="f"><span class="tag ok">Verfügbar</span><h3>Hinweise statt Zahlenwüste</h3><p>AdHub zeigt, welche Kampagne günstig läuft und wo Budget ohne Ergebnis ausgegeben wird.</p></div>
+      <div class="f"><span class="tag ok">Verfügbar</span><h3>Nur lesen, nichts ändern</h3><p>AdHub verändert deine Anzeigen nie. Du behältst die volle Kontrolle bei der Plattform.</p></div>
+      <div class="f" data-for="firma"><span class="tag soon">In Planung</span><h3>Team &amp; Rollen</h3><p>Mehrere Mitarbeiter mit eigenen Zugängen: Inhaber, Mitarbeiter, nur lesen.</p></div>
+      <div class="f" data-for="firma"><span class="tag soon">In Planung</span><h3>Mehrere Marken &amp; Filialen</h3><p>Zahlen pro Marke, Filiale oder Standort getrennt auswerten und vergleichen.</p></div>
+      <div class="f" data-for="firma"><span class="tag soon">In Planung</span><h3>Export &amp; Berichte</h3><p>Zahlen als CSV herunterladen und regelmäßige Berichte per E-Mail erhalten.</p></div>
+      <div class="f" data-for="firma"><span class="tag soon">In Planung</span><h3>Single Sign-on &amp; Protokoll</h3><p>Anmeldung über das Firmenkonto und ein Protokoll, wer wann was gesehen hat.</p></div>
+      <div class="f" data-for="privat"><span class="tag soon">In Planung</span><h3>Wochenbericht per E-Mail</h3><p>Einmal pro Woche eine kurze Zusammenfassung in deinem Postfach.</p></div>
+    </div>
+    <p class="fine">Funktionen mit „In Planung“ sind noch nicht verfügbar. „Beta“ heißt: Die Anbindung ist gebaut und wird mit ersten Kunden erprobt.</p>
+  </div>
+</section>
+
+<section id="preise">
+  <div class="w">
+    <p class="eyebrow">Preise</p>
+    <h2>Ein Paket für jede Größe</h2>
+    <!-- ACHTUNG: Preise und Limits sind Platzhalter und müssen vor der Veröffentlichung festgelegt werden. -->
+    <div class="plans">
+      <div class="plan">
+        <h3>Starter</h3>
+        <p class="for">Für Selbstständige und kleine Shops</p>
+        <div class="price">0 €<small> / Monat</small></div>
+        <ul>
+          <li>1 Nutzer</li>
+          <li>1 Werbekonto je Plattform</li>
+          <li>30 Tage Verlauf</li>
+          <li>Übersicht, Hinweise und Hilfe</li>
+        </ul>
+        <a class="btn" href="demo/">Demo ansehen</a>
+      </div>
+      <div class="plan hl">
+        <span class="tag ok">Für Firmen</span>
+        <h3>Business</h3>
+        <p class="for">Für Unternehmen mit Team</p>
+        <div class="price">49 €<small> / Monat, netto</small></div>
+        <ul>
+          <li>Bis zu 5 Nutzer</li>
+          <li>Mehrere Werbekonten je Plattform</li>
+          <li>90 Tage Verlauf</li>
+          <li class="soon">Mehrere Marken und Filialen</li>
+          <li class="soon">Export und E-Mail-Berichte</li>
+          <li>Support per E-Mail</li>
+        </ul>
+        <a class="btn p" href="#kontakt" data-topic="Business">Frühzugang anfragen</a>
+      </div>
+      <div class="plan">
+        <h3>Enterprise</h3>
+        <p class="for">Für große Händler und Konzerne</p>
+        <div class="price">Auf Anfrage</div>
+        <ul>
+          <li>Beliebig viele Nutzer</li>
+          <li>Persönliche Einrichtung und Schulung</li>
+          <li>Eigener Ansprechpartner</li>
+          <li class="soon">Single Sign-on und Protokoll</li>
+          <li class="soon">Individuelle Berichte</li>
+        </ul>
+        <a class="btn" href="#kontakt" data-topic="Enterprise">Gespräch vereinbaren</a>
+      </div>
+    </div>
+    <p class="fine">Mit ○ markierte Punkte sind in Planung. Bezahlen und Registrieren sind noch nicht freigeschaltet. Über das Formular unten bekommst du Frühzugang.</p>
+  </div>
+</section>
+
+<section style="background:var(--card);border-block:1px solid var(--line)">
+  <div class="w">
+    <p class="eyebrow">Vertrauen</p>
+    <h2>Du behältst die Kontrolle</h2>
+    <div class="trust">
+      <div class="f"><h3>Nur Lesezugriff</h3><p>AdHub liest Zahlen. Es startet, pausiert oder ändert keine Anzeigen und gibt kein Geld aus.</p></div>
+      <div class="f"><h3>Jederzeit trennbar</h3><p>Du kannst jede Verbindung mit einem Klick trennen und den Zugriff auch direkt bei Google, Meta oder TikTok entziehen.</p></div>
+      <div class="f"><h3>Für Deutschland gemacht</h3><p>Deutsche Oberfläche und Hilfe. Angaben zu Datenschutz und Hosting findest du in der Datenschutzerklärung.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="w">
+    <p class="eyebrow">Fragen</p>
+    <h2>Häufige Fragen</h2>
+    <div style="margin-top:28px">
+      <details><summary>Kann ich AdHub schon nutzen?</summary><p>AdHub ist in der Erprobung. Über das Formular unten kannst du Frühzugang anfragen. Die Demo kannst du sofort ausprobieren.</p></details>
+      <details><summary>Welche Plattformen gibt es?</summary><p>Google Ads (inklusive YouTube-Videokampagnen), Meta Ads (Facebook und Instagram) und TikTok Ads. LinkedIn ist geplant.</p></details>
+      <details><summary>Kann AdHub meine Anzeigen verändern?</summary><p>Nein. AdHub hat nur Lesezugriff auf deine Zahlen.</p></details>
+      <details><summary>Ich habe viele Filialen oder Marken. Passt das?</summary><p>Dafür bauen wir gerade die Auswertung nach Marke und Filiale sowie Team-Zugänge. Schreib uns, was du brauchst, dann planen wir es mit dir.</p></details>
+      <details><summary>Brauche ich Vorwissen?</summary><p>Nein. AdHub erklärt jede Zahl in einfachen Worten und fasst sie in einem Satz zusammen.</p></details>
+      <details><summary>Was kostet es?</summary><p>Der Starter ist kostenlos. Business und Enterprise findest du oben unter Preise. Die Preise können sich bis zum Start noch ändern.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="kontakt" style="padding-top:0">
+  <div class="w">
+    <div class="contact">
+      <div>
+        <p class="eyebrow">Kontakt</p>
+        <h2>Frühzugang oder Gespräch anfragen</h2>
+        <p style="color:var(--muted);margin-top:14px">Erzähl uns kurz, wie viele Marken, Filialen und Mitarbeiter ihr habt. Wir melden uns und besprechen, wie AdHub für euch passt.</p>
+      </div>
+      <form id="cform" novalidate>
+        <label for="c-name">Name<input id="c-name" autocomplete="name" required></label>
+        <label for="c-mail">E-Mail<input id="c-mail" type="email" autocomplete="email" required></label>
+        <label for="c-type">Ich bin<select id="c-type"><option>Selbstständig / Privat</option><option>Unternehmen (Business)</option><option>Großer Händler / Konzern (Enterprise)</option></select></label>
+        <label for="c-msg">Nachricht<textarea id="c-msg" placeholder="Wie viele Marken, Filialen, Mitarbeiter?"></textarea></label>
+        <button class="btn p" type="submit">Anfrage vorbereiten</button>
+        <p id="cmsg" role="status"></p>
+      </form>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="w">
+    <span>© AdHub</span>
+    <span><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a></span>
+  </div>
+</footer>
+
+<script>
+// Vor der Veröffentlichung eintragen: E-Mail-Adresse für Anfragen.
+const CONTACT_EMAIL = "";
+
+// Platzhalter: Angebote vor der Veröffentlichung festlegen.
+const OFFERS = {
+  privat:{
+    title:"Starte kostenlos und teste Business 14 Tage gratis",
+    sub:"Der Starter bleibt dauerhaft kostenlos. Zum Kennenlernen bekommst du zusätzlich die Business-Funktionen für 14 Tage.",
+    list:["Keine Zahlungsdaten nötig","Läuft nach 14 Tagen automatisch im kostenlosen Starter weiter","Verbinde dein Konto in wenigen Minuten"],
+    cta:"Angebot sichern", topic:0, fine:"Kein Abo, keine automatische Verlängerung."
+  },
+  firma:{
+    title:"Frühzugang für Unternehmen: 60 Tage Business kostenlos, mit persönlicher Einrichtung",
+    sub:"Wir richten AdHub gemeinsam mit euch ein und prüfen nach 60 Tagen, ob es euch hilft. Ohne Verpflichtung.",
+    list:["Persönliche Einrichtung und Schulung für das Team","Eure Wünsche fließen direkt in die Weiterentwicklung ein","Danach: Business-Preis mit Frühzugangs-Rabatt für das erste Jahr"],
+    cta:"Frühzugang anfragen", topic:1, fine:"Unverbindlich und ohne automatische Verlängerung."
+  }
+};
+function setOffer(a){
+  const o = OFFERS[a];
+  document.getElementById("o-title").textContent = o.title;
+  document.getElementById("o-sub").textContent = o.sub;
+  const ul = document.getElementById("o-list"); ul.replaceChildren(...o.list.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+  const cta = document.getElementById("o-cta"); cta.textContent = o.cta; cta.dataset.topic = a === "firma" ? "Business" : "Starter";
+  document.getElementById("o-fine").textContent = o.fine;
+}
+
+const COPY = {
+  privat:{
+    title:"Deine Werbung auf einen Blick. Ohne Fachchinesisch.",
+    sub:"AdHub holt die Zahlen aus Google, Meta und TikTok an einen Ort und erklärt sie in einfachen Sätzen. Du siehst sofort, was dein Geld bringt.",
+    cta2:"Preise ansehen", f:"Alles, was du für den Überblick brauchst"
+  },
+  firma:{
+    title:"Alle Marken, Filialen und Werbekonten in einer Zentrale.",
+    sub:"AdHub bringt die Werbezahlen aller Plattformen zusammen. Verständlich für das ganze Team, vom Marketing bis zur Geschäftsführung.",
+    cta2:"Gespräch vereinbaren", f:"Gebaut für Teams mit mehreren Marken und Filialen"
+  }
+};
+function setAud(a, push){
+  document.body.dataset.aud = a;
+  for (const b of document.querySelectorAll(".switch button")) b.setAttribute("aria-selected", String(b.dataset.aud === a));
+  const c = COPY[a];
+  document.getElementById("h-title").textContent = c.title;
+  document.getElementById("h-sub").textContent = c.sub;
+  const cta = document.getElementById("h-cta2"); cta.textContent = c.cta2; cta.href = a === "firma" ? "#kontakt" : "#preise";
+  document.getElementById("f-title").textContent = c.f;
+  document.getElementById("c-type").selectedIndex = a === "firma" ? 1 : 0;
+  setOffer(a);
+  if (push) { try { history.replaceState(null, "", a === "firma" ? "#unternehmen" : "#privat"); } catch (e) {} }
+}
+document.querySelector(".switch").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setAud(b.dataset.aud, true); });
+if (location.hash === "#unternehmen") setAud("firma", false); else setOffer("privat");
+
+for (const a of document.querySelectorAll("[data-topic]")) a.addEventListener("click", () => {
+  document.getElementById("c-type").selectedIndex = a.dataset.topic === "Enterprise" ? 2 : a.dataset.topic === "Starter" ? 0 : 1;
+});
+
+document.getElementById("cform").addEventListener("submit", e => {
+  e.preventDefault();
+  const msg = document.getElementById("cmsg");
+  const name = document.getElementById("c-name").value.trim(), mail = document.getElementById("c-mail").value.trim();
+  if (!name || !/^\S+@\S+\.\S+$/.test(mail)) { msg.textContent = "Bitte gib deinen Namen und eine gültige E-Mail-Adresse an."; msg.style.color = "var(--warn)"; return; }
+  if (!CONTACT_EMAIL) { msg.textContent = "Die Kontaktadresse ist noch nicht hinterlegt. Bitte versuche es später noch einmal."; msg.style.color = "var(--warn)"; return; }
+  const body = `Name: ${name}\nE-Mail: ${mail}\nIch bin: ${document.getElementById("c-type").value}\n\n${document.getElementById("c-msg").value}`;
+  location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("AdHub Anfrage: " + document.getElementById("o-title").textContent)}&body=${encodeURIComponent(body)}`;
+  msg.textContent = "Dein E-Mail-Programm öffnet sich. Sende die Nachricht dort ab."; msg.style.color = "var(--ok)";
+});
+</script>
+</body>
+</html>
