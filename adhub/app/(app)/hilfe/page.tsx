@@ -8,6 +8,7 @@ const FAQ: [string, string][] = [
   ["Ich sehe Zahlen, aber habe noch nichts verbunden. Warum?", "Dann siehst du Beispieldaten zum Ausprobieren. Sobald du ein Konto verbindest, werden sie durch deine echten Daten ersetzt."],
   ["Was bedeutet der Pfeil mit der Prozentzahl?", "Das ist der Vergleich mit dem gleich langen Zeitraum davor. Beispiel: Bei „30 Tage“ vergleicht AdHub mit den 30 Tagen davor."],
   ["Was ist eine „Kampagne vormerken“?", "Eine Notiz in AdHub für etwas, das du planst. Sie erstellt keine Anzeige bei der Plattform."],
+  ["Wie lade ich Kolleginnen und Kollegen ein?", "Unter „Team“ gibst du die E-Mail-Adresse ein und wählst eine Rolle. AdHub erstellt einen Link, den du der Person schickst. Nur Inhaber können einladen."],
   ["Meine Verbindung ist abgelaufen. Was tun?", "Gehe zu „Konten verbinden“ und tippe auf „Neu verbinden“. Das dauert nur einen Moment."],
 ];
 

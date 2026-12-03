@@ -1,23 +1,21 @@
+import { absolute } from "@/lib/url";
 import { NextRequest, NextResponse } from "next/server";
-import { COOKIE, authConfigured, verifySession } from "@/lib/auth";
+import { COOKIE, authConfigured, verifySessionToken } from "@/lib/auth";
 
-const PUBLIC = ["/login", "/api/auth/", "/api/cron/"]; // Cron prüft sein eigenes Secret
+const PUBLIC = ["/login", "/registrieren", "/einladung/", "/api/auth/", "/api/cron/"]; // Cron prüft sein eigenes Secret
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next();
+  const isApi = pathname.startsWith("/api/");
 
-  if (!authConfigured()) {
-    // Ohne Passwort: nur lokal in der Entwicklung offen, in Produktion gesperrt.
-    if (process.env.NODE_ENV !== "production") return NextResponse.next();
-    return pathname.startsWith("/api/")
-      ? NextResponse.json({ error: "ADHUB_PASSWORD ist nicht gesetzt" }, { status: 503 })
-      : NextResponse.redirect(new URL("/login?error=config", req.url));
-  }
-  if (await verifySession(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
-  return pathname.startsWith("/api/")
-    ? NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 })
-    : NextResponse.redirect(new URL("/login", req.url));
+  if (!authConfigured())
+    return isApi
+      ? NextResponse.json({ error: "ADHUB_SESSION_SECRET ist nicht gesetzt" }, { status: 503 })
+      : NextResponse.redirect(absolute(req, "/login?error=config"));
+
+  if (await verifySessionToken(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
+  return isApi ? NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 }) : NextResponse.redirect(absolute(req, "/login"));
 }
 
 export const config = { matcher: ["/((?!_next/|favicon.ico).*)"] };

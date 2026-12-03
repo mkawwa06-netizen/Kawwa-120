@@ -11,8 +11,8 @@ services:
       mountPath: /data
       sizeGB: 1
     envVars:
-      - key: ADHUB_PASSWORD  # Passwort für den Login – selbst eintragen
-        sync: false
+      - key: ADHUB_SESSION_SECRET  # Geheimnis zum Signieren der Anmeldungen, wird automatisch erzeugt
+        generateValue: true
       - key: APP_URL         # z. B. https://adhub.onrender.com (nach dem ersten Deploy eintragen)
         sync: false
       - key: SYNC_INTERVAL_HOURS

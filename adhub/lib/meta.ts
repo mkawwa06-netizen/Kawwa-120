@@ -1,8 +1,6 @@
-import { promises as fs } from "fs";
-import path from "path";
+import { clearConnection, getConnection, saveConnection } from "./connections";
 import type { Campaign, DailyMetric, Status } from "./types";
 
-const TOKEN_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "meta.json");
 const env = (k: string) => process.env[k]?.trim() || "";
 const appUrl = () => env("APP_URL") || "http://localhost:3000";
 export const redirectUri = () => `${appUrl()}/api/meta/callback`;
@@ -15,17 +13,11 @@ export function missingConfig(): string[] {
 
 interface Tokens { access_token: string; expiresAt: string | null; connectedAt: string; lastSync?: string }
 
-export async function getTokens(): Promise<Tokens | null> {
-  try { return JSON.parse(await fs.readFile(TOKEN_FILE, "utf8")); } catch { return null; }
-}
-async function saveTokens(t: Tokens) {
-  await fs.mkdir(path.dirname(TOKEN_FILE), { recursive: true });
-  await fs.writeFile(TOKEN_FILE, JSON.stringify(t), { mode: 0o600 });
-}
-export async function clearTokens() { await fs.rm(TOKEN_FILE, { force: true }); }
-export async function markSynced() {
-  const t = await getTokens();
-  if (t) await saveTokens({ ...t, lastSync: new Date().toISOString() });
+export async function getTokens(orgId: string): Promise<Tokens | null> { return getConnection<Tokens>(orgId, "meta"); }
+export async function clearTokens(orgId: string) { clearConnection(orgId, "meta"); }
+export async function markSynced(orgId: string) {
+  const t = await getTokens(orgId);
+  if (t) saveConnection(orgId, "meta", { ...t, lastSync: new Date().toISOString() });
 }
 export const isExpired = (t: Tokens | null) => !!t?.expiresAt && new Date(t.expiresAt) < new Date();
 
@@ -47,16 +39,16 @@ async function graph(pathname: string, params: Record<string, string>) {
   return j;
 }
 
-export async function connectWithCode(code: string) {
+export async function connectWithCode(orgId: string, code: string) {
   const base = { client_id: env("META_APP_ID"), client_secret: env("META_APP_SECRET") };
   const short = await graph("/oauth/access_token", { ...base, redirect_uri: redirectUri(), code });
   // Kurzlebiges Token (~1–2 h) gegen langlebiges (~60 Tage) tauschen
   const long = await graph("/oauth/access_token", { ...base, grant_type: "fb_exchange_token", fb_exchange_token: short.access_token });
-  await saveTokens({
+  saveConnection(orgId, "meta", {
     access_token: long.access_token,
     expiresAt: long.expires_in ? new Date(Date.now() + long.expires_in * 1000).toISOString() : null,
     connectedAt: new Date().toISOString(),
-  });
+  } satisfies Tokens);
 }
 
 const countConversions = (actions: { action_type: string; value: string }[] = []) =>
@@ -86,8 +78,8 @@ async function fetchDaily(acct: string, token: string) {
 const STATUS: Record<string, Status> = { ACTIVE: "active", PAUSED: "paused", DELETED: "ended", ARCHIVED: "ended" };
 const CONVERSION_ACTIONS = ["purchase", "offsite_conversion.fb_pixel_purchase", "lead", "offsite_conversion.fb_pixel_lead"];
 
-export async function fetchCampaigns(): Promise<Campaign[]> {
-  const t = await getTokens();
+export async function fetchCampaigns(orgId: string): Promise<Campaign[]> {
+  const t = await getTokens(orgId);
   if (!t) throw new Error("Meta ist nicht verbunden.");
   if (isExpired(t)) throw new Error("Meta-Zugang abgelaufen. Bitte erneut verbinden.");
   const acct = "act_" + env("META_AD_ACCOUNT_ID").replace(/^act_/, "");

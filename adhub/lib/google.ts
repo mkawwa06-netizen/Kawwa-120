@@ -1,9 +1,7 @@
-import { promises as fs } from "fs";
-import path from "path";
+import { clearConnection, getConnection, saveConnection } from "./connections";
 import type { Campaign, DailyMetric, Status } from "./types";
 import { HISTORY_DAYS, daysAgo } from "./range";
 
-const TOKEN_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "google.json");
 const env = (k: string) => process.env[k]?.trim() || "";
 const appUrl = () => env("APP_URL") || "http://localhost:3000";
 export const redirectUri = () => `${appUrl()}/api/google/callback`;
@@ -15,17 +13,11 @@ export function missingConfig(): string[] {
 
 interface Tokens { refresh_token: string; connectedAt: string; lastSync?: string }
 
-export async function getTokens(): Promise<Tokens | null> {
-  try { return JSON.parse(await fs.readFile(TOKEN_FILE, "utf8")); } catch { return null; }
-}
-async function saveTokens(t: Tokens) {
-  await fs.mkdir(path.dirname(TOKEN_FILE), { recursive: true });
-  await fs.writeFile(TOKEN_FILE, JSON.stringify(t), { mode: 0o600 });
-}
-export async function clearTokens() { await fs.rm(TOKEN_FILE, { force: true }); }
-export async function markSynced() {
-  const t = await getTokens();
-  if (t) await saveTokens({ ...t, lastSync: new Date().toISOString() });
+export async function getTokens(orgId: string): Promise<Tokens | null> { return getConnection<Tokens>(orgId, "google"); }
+export async function clearTokens(orgId: string) { clearConnection(orgId, "google"); }
+export async function markSynced(orgId: string) {
+  const t = await getTokens(orgId);
+  if (t) saveConnection(orgId, "google", { ...t, lastSync: new Date().toISOString() });
 }
 
 export function authUrl(state: string) {
@@ -52,14 +44,14 @@ async function tokenRequest(body: Record<string, string>) {
   return j as { access_token: string; refresh_token?: string };
 }
 
-export async function connectWithCode(code: string) {
+export async function connectWithCode(orgId: string, code: string) {
   const j = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri() });
   if (!j.refresh_token) throw new Error("Kein Refresh-Token erhalten. Zugriff in deinem Google-Konto entfernen und erneut verbinden.");
-  await saveTokens({ refresh_token: j.refresh_token, connectedAt: new Date().toISOString() });
+  saveConnection(orgId, "google", { refresh_token: j.refresh_token, connectedAt: new Date().toISOString() } satisfies Tokens);
 }
 
-async function accessToken() {
-  const t = await getTokens();
+async function accessToken(orgId: string) {
+  const t = await getTokens(orgId);
   if (!t) throw new Error("Google ist nicht verbunden.");
   return (await tokenRequest({ refresh_token: t.refresh_token, grant_type: "refresh_token" })).access_token;
 }
@@ -87,10 +79,10 @@ async function search(query: string, headers: Record<string, string>, cid: strin
   return rows;
 }
 
-export async function fetchCampaigns(): Promise<Campaign[]> {
+export async function fetchCampaigns(orgId: string): Promise<Campaign[]> {
   const cid = env("GOOGLE_ADS_CUSTOMER_ID").replace(/-/g, "");
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${await accessToken()}`,
+    Authorization: `Bearer ${await accessToken(orgId)}`,
     "developer-token": env("GOOGLE_ADS_DEVELOPER_TOKEN"),
     "Content-Type": "application/json",
   };

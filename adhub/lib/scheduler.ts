@@ -1,4 +1,4 @@
-import { syncAll } from "./sync";
+import { syncEverything } from "./sync";
 
 const g = globalThis as unknown as { __adhubScheduler?: boolean };
 
@@ -8,8 +8,8 @@ export function startScheduler() {
   if (g.__adhubScheduler || !(hours > 0)) return;
   g.__adhubScheduler = true;
   const run = async () => {
-    const res = await syncAll();
-    for (const r of res) if (r.error) console.error(`[sync] ${r.platform}: ${r.error}`);
+    const res = await syncEverything();
+    for (const [org, list] of Object.entries(res)) for (const r of list) if (r.error) console.error(`[sync] ${org} ${r.platform}: ${r.error}`);
   };
   setTimeout(run, 30_000); // kurz nach dem Start einmal
   setInterval(run, hours * 3600_000).unref?.();

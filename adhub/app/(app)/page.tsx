@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { listCampaigns } from "@/lib/store";
+import { requireSession } from "@/lib/session";
+import { trialActive } from "@/lib/accounts";
 import { PLATFORMS, Platform } from "@/lib/types";
 import { cpc, ctr, eur, num, pct } from "@/lib/format";
 import { RANGES, dailySeries, metricsFor, parseRange, sumAll, daysAgo, Totals } from "@/lib/range";
@@ -13,11 +15,12 @@ export const dynamic = "force-dynamic";
 
 const de = (d: string) => new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
 
-export default async function Dashboard({ searchParams }: { searchParams: { range?: string } }) {
+export default async function Dashboard({ searchParams }: { searchParams: { range?: string; willkommen?: string } }) {
   const range = parseRange(searchParams.range);
   const days = RANGES.find((r) => r.key === range)!.days;
-  const all = await listCampaigns();
-  const connected = (await Promise.all([google.getTokens(), meta.getTokens(), tiktok.getTokens()])).some(Boolean);
+  const s = await requireSession();
+  const all = await listCampaigns(s.org.id);
+  const connected = (await Promise.all([google.getTokens(s.org.id), meta.getTokens(s.org.id), tiktok.getTokens(s.org.id)])).some(Boolean);
 
   const tot = sumAll(all.map((c) => metricsFor(c, range)));
   let prev: Totals | null = null;
@@ -56,6 +59,13 @@ export default async function Dashboard({ searchParams }: { searchParams: { rang
   return (
     <>
       <h1>Übersicht</h1>
+      {searchParams.willkommen && (
+        <div className="notice info" role="status">
+          <b>Willkommen bei AdHub, {s.user.name}!</b>{" "}
+          {trialActive(s.org) ? `Du testest Business bis ${new Date(s.org.trialUntil!).toLocaleDateString("de-DE")}. ` : ""}
+          Die Zahlen unten sind Beispiele. Verbinde dein Werbekonto, um deine echten Zahlen zu sehen, und lade dein Team unter „Team“ ein.
+        </div>
+      )}
       {!connected && (
         <div className="notice info">
           <b>Du siehst gerade Beispieldaten.</b> Verbinde dein Werbekonto, um deine echten Zahlen zu sehen.{" "}

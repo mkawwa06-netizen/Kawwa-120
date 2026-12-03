@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { syncAll } from "@/lib/sync";
+import { syncEverything } from "@/lib/sync";
 
 export const dynamic = "force-dynamic";
 
@@ -9,5 +9,5 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Nicht erlaubt" }, { status: 401 });
   }
-  return NextResponse.json(await syncAll());
+  return NextResponse.json(await syncEverything());
 }

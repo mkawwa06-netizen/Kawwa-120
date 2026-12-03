@@ -5,7 +5,7 @@ import { eur, num } from "@/lib/format";
 import { RANGES, RangeKey, metricsFor } from "@/lib/range";
 import { STATUS_PLAIN, TERMS, isSynced } from "@/lib/plain";
 
-export default function CampaignManager({ initial }: { initial: Campaign[] }) {
+export default function CampaignManager({ initial, canEdit }: { initial: Campaign[]; canEdit: boolean }) {
   const [list, setList] = useState(initial);
   const [pf, setPf] = useState<"all" | Platform>("all");
   const [st, setSt] = useState<"all" | Status>("all");
@@ -40,7 +40,7 @@ export default function CampaignManager({ initial }: { initial: Campaign[] }) {
 
   return (
     <>
-      <form className="card" onSubmit={add} style={{ marginBottom: 16 }}>
+      {canEdit ? <form className="card" onSubmit={add} style={{ marginBottom: 16 }}>
         <h2>Kampagne vormerken</h2>
         <p className="small" style={{ marginTop: 0 }}>
           Hier hältst du fest, was du planst. Die Anzeige selbst erstellst du weiterhin bei Google, Meta oder TikTok. Sobald sie dort läuft, erscheint sie hier automatisch.
@@ -60,7 +60,7 @@ export default function CampaignManager({ initial }: { initial: Campaign[] }) {
           <button className="primary">Speichern</button>
         </div>
         {msg && <p role="status" style={{ color: msg.ok ? "var(--ok)" : "#dc2626", marginBottom: 0 }}>{msg.text}</p>}
-      </form>
+      </form> : <div className="notice">Du hast Leserechte und kannst Kampagnen ansehen, aber nichts ändern.</div>}
 
       <div className="row">
         <label className="field">Suchen<input placeholder="Name eingeben" value={q} onChange={(e) => setQ(e.target.value)} /></label>
@@ -101,7 +101,7 @@ export default function CampaignManager({ initial }: { initial: Campaign[] }) {
                   <td data-l={TERMS.clicks.label}>{num(m.clicks)}</td>
                   <td data-l={TERMS.results.label}>{num(m.conversions)}</td>
                   <td className="act">
-                    {synced ? (
+                    {!canEdit ? null : synced ? (
                       <span className="small">Nur ansehen – ändern kannst du das bei {PLATFORMS[c.platform].label.replace(" Ads", "")}</span>
                     ) : confirmId === c.id ? (
                       <>

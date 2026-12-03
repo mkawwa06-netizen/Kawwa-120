@@ -96,3 +96,16 @@ button.sm{min-height:34px;padding:4px 12px}
   .side form{margin-top:12px}
   .side form button{width:auto}
 }
+
+/* --- Konten & Team --- */
+body{display:block}
+.shell{display:flex;min-height:100vh}
+.who{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted);margin-bottom:16px;overflow-wrap:anywhere}
+.who b{color:var(--text);font-size:15px}
+.switch{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.authwrap{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.authbox{width:100%;max-width:420px}
+.authbox .logo{margin-bottom:16px}
+.authform{display:flex;flex-direction:column;gap:14px}
+.authform h1{margin:0;font-size:24px}
+@media(max-width:700px){.shell{flex-direction:column}}

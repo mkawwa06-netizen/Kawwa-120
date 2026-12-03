@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "fs";
+import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -10,11 +10,14 @@ import { daysAgo } from "../lib/range";
 const json = (body: unknown, ok = true) => Promise.resolve({ ok, status: ok ? 200 : 400, json: () => Promise.resolve(body) } as Response);
 const D1 = daysAgo(1), D2 = daysAgo(2);
 
-beforeAll(() => {
-  const dir = mkdtempSync(path.join(tmpdir(), "adhub-sync-"));
-  process.chdir(dir);
-  mkdirSync("data");
-  for (const f of ["google", "meta", "tiktok"]) writeFileSync(`data/${f}.json`, JSON.stringify({ refresh_token: "r", access_token: "a", expiresAt: null, connectedAt: "x" }));
+let org = "";
+let conn: typeof import("../lib/connections");
+beforeAll(async () => {
+  process.chdir(mkdtempSync(path.join(tmpdir(), "adhub-sync-")));
+  const accounts = await import("../lib/accounts");
+  conn = await import("../lib/connections");
+  org = accounts.registerAccount({ email: "s@x.de", name: "S", password: "passwort123", orgName: "S" }).orgId;
+  for (const f of ["google", "meta", "tiktok"]) conn.saveConnection(org, f, { refresh_token: "r", access_token: "a", expiresAt: null, connectedAt: "x" });
   Object.assign(process.env, {
     GOOGLE_CLIENT_ID: "i", GOOGLE_CLIENT_SECRET: "s", GOOGLE_ADS_DEVELOPER_TOKEN: "d", GOOGLE_ADS_CUSTOMER_ID: "123-456-7890",
     META_APP_ID: "i", META_APP_SECRET: "s", META_AD_ACCOUNT_ID: "act_99",
@@ -39,7 +42,7 @@ describe("Google", () => {
       ] });
     });
     const { fetchCampaigns } = await import("../lib/google");
-    const [a, b] = await fetchCampaigns();
+    const [a, b] = await fetchCampaigns(org);
     expect(a).toMatchObject({ id: "g_1", platform: "google", status: "active", budget: 20, budgetPeriod: "daily", spend: 9, conversions: 3, endDate: null });
     expect(a.daily).toEqual([{ date: D1, spend: 2.5, impressions: 100, clicks: 5, conversions: 1.5 }]);
     expect(b).toMatchObject({ platform: "youtube", status: "paused", spend: 0, endDate: "2026-12-31", daily: [] });
@@ -47,7 +50,7 @@ describe("Google", () => {
   it("gibt API-Fehler verständlich weiter", async () => {
     vi.stubGlobal("fetch", (url: string) => String(url).includes("oauth2") ? json({ access_token: "t" }) : json({ error: { message: "DEVELOPER_TOKEN_NOT_APPROVED" } }, false));
     const { fetchCampaigns } = await import("../lib/google");
-    await expect(fetchCampaigns()).rejects.toThrow(/DEVELOPER_TOKEN_NOT_APPROVED/);
+    await expect(fetchCampaigns(org)).rejects.toThrow(/DEVELOPER_TOKEN_NOT_APPROVED/);
   });
 });
 
@@ -60,15 +63,15 @@ describe("Meta", () => {
       return json({ data: [{ id: "10", name: "Eins", status: "ACTIVE", daily_budget: "2500", start_time: "2026-03-01T00:00:00+0100", insights: { data: [{ spend: "100.5", impressions: "9000", clicks: "300", actions: [{ action_type: "offsite_conversion.fb_pixel_purchase", value: "7" }] }] } }], paging: { next: "https://graph.facebook.com/PAGE2" } });
     });
     const { fetchCampaigns } = await import("../lib/meta");
-    const [a, b] = await fetchCampaigns();
+    const [a, b] = await fetchCampaigns(org);
     expect(a).toMatchObject({ id: "m_10", platform: "meta", status: "active", budget: 25, budgetPeriod: "daily", spend: 100.5, clicks: 300, conversions: 7, startDate: "2026-03-01" });
     expect(a.daily).toEqual([{ date: D2, spend: 12.5, impressions: 1000, clicks: 40, conversions: 3 }]);
     expect(b).toMatchObject({ id: "m_11", status: "ended", budget: 500, budgetPeriod: "total", spend: 0 });
   });
   it("meldet abgelaufenes Token", async () => {
-    writeFileSync("data/meta.json", JSON.stringify({ access_token: "a", expiresAt: "2020-01-01T00:00:00Z", connectedAt: "x" }));
+    conn.saveConnection(org, "meta", { access_token: "a", expiresAt: "2020-01-01T00:00:00Z", connectedAt: "x" });
     const { fetchCampaigns } = await import("../lib/meta");
-    await expect(fetchCampaigns()).rejects.toThrow(/abgelaufen/);
+    await expect(fetchCampaigns(org)).rejects.toThrow(/abgelaufen/);
   });
 });
 
@@ -88,7 +91,7 @@ describe("TikTok", () => {
       return json({ code: 0, data: { list: ranges.length === 1 ? [{ dimensions: { campaign_id: "7", stat_time_day: `${D1} 00:00:00` }, metrics: { spend: "3", impressions: "200", clicks: "4", conversion: "1" } }] : [], page_info: { total_page: 1 } } });
     });
     const { fetchCampaigns } = await import("../lib/tiktok");
-    const list = await fetchCampaigns();
+    const list = await fetchCampaigns(org);
     expect(list).toHaveLength(1); // gelöschte Kampagne ausgefiltert
     expect(list[0]).toMatchObject({ id: "t_7", status: "active", budgetPeriod: "daily", spend: 80.2, conversions: 4, startDate: "2026-05-04" });
     expect(list[0].daily).toEqual([{ date: D1, spend: 3, impressions: 200, clicks: 4, conversions: 1 }]);
@@ -97,6 +100,6 @@ describe("TikTok", () => {
   it("wirft bei API-Fehlercode", async () => {
     vi.stubGlobal("fetch", () => json({ code: 40105, message: "Access token is invalid" }));
     const { fetchCampaigns } = await import("../lib/tiktok");
-    await expect(fetchCampaigns()).rejects.toThrow(/Access token is invalid/);
+    await expect(fetchCampaigns(org)).rejects.toThrow(/Access token is invalid/);
   });
 });

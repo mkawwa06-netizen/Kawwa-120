@@ -1,9 +1,7 @@
-import { promises as fs } from "fs";
-import path from "path";
+import { clearConnection, getConnection, saveConnection } from "./connections";
 import type { Campaign, DailyMetric, Status } from "./types";
 import { HISTORY_DAYS, daysAgo } from "./range";
 
-const TOKEN_FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "tiktok.json");
 const env = (k: string) => process.env[k]?.trim() || "";
 const appUrl = () => env("APP_URL") || "http://localhost:3000";
 export const redirectUri = () => `${appUrl()}/api/tiktok/callback`;
@@ -15,17 +13,11 @@ export function missingConfig(): string[] {
 
 interface Tokens { access_token: string; connectedAt: string; lastSync?: string }
 
-export async function getTokens(): Promise<Tokens | null> {
-  try { return JSON.parse(await fs.readFile(TOKEN_FILE, "utf8")); } catch { return null; }
-}
-async function saveTokens(t: Tokens) {
-  await fs.mkdir(path.dirname(TOKEN_FILE), { recursive: true });
-  await fs.writeFile(TOKEN_FILE, JSON.stringify(t), { mode: 0o600 });
-}
-export async function clearTokens() { await fs.rm(TOKEN_FILE, { force: true }); }
-export async function markSynced() {
-  const t = await getTokens();
-  if (t) await saveTokens({ ...t, lastSync: new Date().toISOString() });
+export async function getTokens(orgId: string): Promise<Tokens | null> { return getConnection<Tokens>(orgId, "tiktok"); }
+export async function clearTokens(orgId: string) { clearConnection(orgId, "tiktok"); }
+export async function markSynced(orgId: string) {
+  const t = await getTokens(orgId);
+  if (t) saveConnection(orgId, "tiktok", { ...t, lastSync: new Date().toISOString() });
 }
 // TikTok-Zugriffstoken laufen nicht automatisch ab; bei Widerruf meldet die API einen Fehler.
 export const isExpired = (_: Tokens | null) => false;
@@ -46,9 +38,9 @@ async function call(method: "GET" | "POST", endpoint: string, token: string | nu
   return j.data;
 }
 
-export async function connectWithCode(authCode: string) {
+export async function connectWithCode(orgId: string, authCode: string) {
   const d = await call("POST", "/oauth2/access_token/", null, { app_id: env("TIKTOK_APP_ID"), secret: env("TIKTOK_APP_SECRET"), auth_code: authCode });
-  await saveTokens({ access_token: d.access_token, connectedAt: new Date().toISOString() });
+  saveConnection(orgId, "tiktok", { access_token: d.access_token, connectedAt: new Date().toISOString() } satisfies Tokens);
 }
 
 const STATUS: Record<string, Status> = { ENABLE: "active", DISABLE: "paused", DELETE: "ended" };
@@ -69,8 +61,8 @@ const toTotals = (m: Record<string, string>) => ({
   spend: Number(m.spend ?? 0), impressions: Number(m.impressions ?? 0), clicks: Number(m.clicks ?? 0), conversions: Number(m.conversion ?? 0),
 });
 
-export async function fetchCampaigns(): Promise<Campaign[]> {
-  const t = await getTokens();
+export async function fetchCampaigns(orgId: string): Promise<Campaign[]> {
+  const t = await getTokens(orgId);
   if (!t) throw new Error("TikTok ist nicht verbunden.");
   const advertiser_id = env("TIKTOK_ADVERTISER_ID");
   const report = { advertiser_id, report_type: "BASIC", data_level: "AUCTION_CAMPAIGN", metrics: METRICS };

@@ -1,9 +1,6 @@
-import { promises as fs } from "fs";
-import path from "path";
 import { Campaign } from "./types";
 import { HISTORY_DAYS, daysAgo } from "./range";
-
-const FILE = path.join(process.env.DATA_DIR || path.join(process.cwd(), "data"), "store.json");
+import { db } from "./db";
 
 const SEED: Campaign[] = [
   { id: "c1", name: "Sommer-Sale 2026", platform: "google", status: "active", budget: 5000, spend: 3120, impressions: 412000, clicks: 9800, conversions: 410, startDate: "2026-06-01", endDate: null },
@@ -39,53 +36,45 @@ function withDemoDaily(list: Campaign[]): Campaign[] {
   });
 }
 
-async function read(): Promise<Campaign[]> {
-  try {
-    return JSON.parse(await fs.readFile(FILE, "utf8"));
-  } catch {
-    const seeded = withDemoDaily(SEED);
-    await write(seeded);
-    return seeded;
-  }
-}
-/** Atomar schreiben (temporäre Datei + rename), damit ein Absturz die Datei nie halb beschreibt. */
-async function write(list: Campaign[]) {
-  await fs.mkdir(path.dirname(FILE), { recursive: true });
-  const tmp = `${FILE}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(list, null, 2));
-  await fs.rename(tmp, FILE);
+type Row = { data: string };
+const parse = (r: Row) => JSON.parse(r.data) as Campaign;
+
+export async function listCampaigns(orgId: string): Promise<Campaign[]> {
+  return (db().prepare("SELECT data FROM campaigns WHERE org_id = ? ORDER BY seq DESC").all(orgId) as Row[]).map(parse);
 }
 
-/** Schreibvorgänge nacheinander ausführen, damit parallele Änderungen (Sync + Nutzer) sich nicht überschreiben. */
-let chain: Promise<unknown> = Promise.resolve();
-function locked<T>(fn: () => Promise<T>): Promise<T> {
-  const run = chain.then(fn, fn);
-  chain = run.catch(() => undefined);
-  return run;
+/** Legt Beispielkampagnen für eine neue Firma an, damit die Übersicht nicht leer ist. */
+export function seedDemo(orgId: string) {
+  const ins = db().prepare("INSERT INTO campaigns (org_id, id, platform, data) VALUES (?, ?, ?, ?)");
+  db().transaction(() => {
+    for (const c of withDemoDaily(SEED).reverse()) ins.run(orgId, c.id, c.platform, JSON.stringify(c));
+  })();
 }
 
-export const listCampaigns = read;
-export const createCampaign = (c: Omit<Campaign, "id">) => locked(async () => {
-  const list = await read();
-  const created = { ...c, id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
-  await write([created, ...list]);
+export async function createCampaign(orgId: string, c: Omit<Campaign, "id">): Promise<Campaign> {
+  const created: Campaign = { ...c, id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) };
+  db().prepare("INSERT INTO campaigns (org_id, id, platform, data) VALUES (?, ?, ?, ?)").run(orgId, created.id, created.platform, JSON.stringify(created));
   return created;
-});
-export const updateCampaign = (id: string, patch: Partial<Campaign>) => locked(async () => {
-  const list = await read();
-  const i = list.findIndex((c) => c.id === id);
-  if (i < 0) return null;
-  list[i] = { ...list[i], ...patch, id };
-  await write(list);
-  return list[i];
-});
-export const deleteCampaign = (id: string) => locked(async () => {
-  const list = await read();
-  await write(list.filter((c) => c.id !== id));
-});
+}
+
+export async function updateCampaign(orgId: string, id: string, patch: Partial<Campaign>): Promise<Campaign | null> {
+  const row = db().prepare("SELECT data FROM campaigns WHERE org_id = ? AND id = ?").get(orgId, id) as Row | undefined;
+  if (!row) return null;
+  const next: Campaign = { ...parse(row), ...patch, id };
+  db().prepare("UPDATE campaigns SET platform = ?, data = ? WHERE org_id = ? AND id = ?").run(next.platform, JSON.stringify(next), orgId, id);
+  return next;
+}
+
+export async function deleteCampaign(orgId: string, id: string) {
+  db().prepare("DELETE FROM campaigns WHERE org_id = ? AND id = ?").run(orgId, id);
+}
 
 /** Ersetzt alle Kampagnen der genannten Plattformen (auch Demodaten) durch die synchronisierten. */
-export const replacePlatformCampaigns = (platforms: Campaign["platform"][], fresh: Campaign[]) => locked(async () => {
-  const list = await read();
-  await write([...fresh, ...list.filter((c) => !platforms.includes(c.platform))]);
-});
+export async function replacePlatformCampaigns(orgId: string, platforms: Campaign["platform"][], fresh: Campaign[]) {
+  const del = db().prepare("DELETE FROM campaigns WHERE org_id = ? AND platform = ?");
+  const ins = db().prepare("INSERT OR REPLACE INTO campaigns (org_id, id, platform, data) VALUES (?, ?, ?, ?)");
+  db().transaction(() => {
+    for (const p of platforms) del.run(orgId, p);
+    for (const c of [...fresh].reverse()) ins.run(orgId, c.id, c.platform, JSON.stringify(c));
+  })();
+}

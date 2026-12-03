@@ -32,8 +32,13 @@ Das Dashboard zeigt 7 / 30 / 90 Tage oder Gesamt (`/?range=30`), mit Vergleich z
 
 Beträge werden als EUR angenommen (Währung des Werbekontos wird nicht umgerechnet). Als Startdatum dient das Erstellungsdatum der Kampagne.
 
-## Login
-Setze `ADHUB_PASSWORD` (und optional `ADHUB_SESSION_SECRET`). Alle Seiten und APIs sind dann passwortgeschützt (Session 7 Tage). In Produktion ohne Passwort ist die App gesperrt; lokal im Dev-Modus ohne Passwort bleibt sie offen.
+## Konten, Firmen und Team
+- Jede Person registriert sich unter `/registrieren` und wird Inhaber ihrer Firma. Jede Firma hat eigene Kampagnen und eigene Verbindungen zu den Plattformen. Firmen sehen nie Daten anderer Firmen.
+- **Rollen:** *Inhaber* (alles, inkl. Konten verbinden und Team verwalten), *Mitarbeiter* (ansehen, aktualisieren, Kampagnen vormerken), *Nur lesen*.
+- **Team:** Unter `/team` erstellen Inhaber einen Einladungslink (7 Tage gültig). AdHub verschickt noch keine E-Mails; der Link wird kopiert und selbst weitergegeben.
+- **Pakete:** Starter 1 Nutzer, Business bis 5, Enterprise unbegrenzt (nur beim Einladen geprüft, Bezahlung gibt es noch nicht). Das Willkommensangebot (`/registrieren?angebot=privat|firma`) startet einen Business-Test (14 bzw. 60 Tage), siehe `OFFER_TRIAL_DAYS` in `lib/accounts.ts`.
+- Daten liegen in SQLite (`DATA_DIR/adhub.db`, Standard `data/`). Sitzungen sind signiert; `ADHUB_SESSION_SECRET` ist in Produktion Pflicht. Passwörter werden mit scrypt gespeichert.
+- Noch nicht vorhanden: „Passwort vergessen“, E-Mail-Bestätigung, Passwort ändern, mehrere Marken/Filialen pro Firma, Single Sign-on. Alte Daten aus `store.json` (frühere Version) werden nicht übernommen.
 
 ## Automatischer Sync
 - Im Serverprozess: alle `SYNC_INTERVAL_HOURS` Stunden (Standard 6, `0` = aus), erster Lauf 30 s nach dem Start. Das funktioniert nur, wo die App dauerhaft läuft (nicht bei Serverless-Hosting).
@@ -50,7 +55,7 @@ npm test
 Abgedeckt: Zeitraum-Berechnung, Login/Sessions, Speicher (inkl. parallele Schreibvorgänge). Die Plattform-Anbindungen sind nicht automatisiert getestet, da sie echte Konten brauchen.
 
 ## Online stellen (Render)
-Im Repo liegen `render.yaml` und ein `Dockerfile`. Auf render.com: *New → Blueprint* → dieses Repository wählen, `ADHUB_PASSWORD` setzen und nach dem ersten Start `APP_URL` auf die vergebene Adresse stellen. Die Daten liegen auf einer Disk unter `/data` (`DATA_DIR`), die es nur in bezahlten Plänen gibt. Redirect-URIs bei Google/Meta/TikTok müssen dann auf `<APP_URL>/api/<plattform>/callback` zeigen.
+Im Repo liegen `render.yaml` und ein `Dockerfile`. Auf render.com: *New → Blueprint* → dieses Repository wählen. Das Geheimnis für die Anmeldung (`ADHUB_SESSION_SECRET`) erzeugt Render selbst. Nach dem ersten Start `APP_URL` auf die vergebene Adresse stellen (wichtig für Weiterleitungen und OAuth). Die Daten liegen auf einer Disk unter `/data` (`DATA_DIR`), die es nur in bezahlten Plänen gibt. Redirect-URIs bei Google/Meta/TikTok müssen dann auf `<APP_URL>/api/<plattform>/callback` zeigen.
 
 ## Für Kunden gedacht
 Die Oberfläche nutzt einfache Wörter (Aufrufe, Klicks, Ergebnisse statt Impressionen/CTR/Conversions, siehe `lib/plain.ts`), fasst die Zahlen in einem Satz zusammen, zeigt kurze Hinweise („Das fällt auf“) und hat eine Hilfe-Seite. AdHub liest nur; Kampagnen aus Plattform-Konten sind „nur ansehen“. Technische Einstellungen sind für Kunden hinter „Für Administratoren“ versteckt. Auf dem Handy werden Tabellen zu Karten.
