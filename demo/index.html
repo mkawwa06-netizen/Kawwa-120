@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AdHub Demo</title>
+<style>
+/* Layout: schmale Kopfzeile mit Tabs, darunter eine Spalte; Ausgaben-Balken als einzige Akzentfläche */
+:root{
+  --bg:#f4f5f9; --card:#ffffff; --fg:#1b1f2e; --muted:#667085; --line:#e3e6ef;
+  --accent:#4f46e5; --accent-fg:#ffffff; --ok:#15803d; --warn:#b45309; --bad:#b91c1c;
+  --g:#4285f4; --m:#0866ff; --t:#e11d48; --l:#0a66c2; --y:#dc2626;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --head:"Space Grotesk","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1016; --card:#171a23; --fg:#e8eaf2; --muted:#9aa2b6; --line:#272b38;
+  --accent:#8b83ff; --accent-fg:#10101a; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --g:#6ea0ff; --m:#5b9bff; --t:#fb5b7d; --l:#4d9be0; --y:#f87171; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1016; --card:#171a23; --fg:#e8eaf2; --muted:#9aa2b6; --line:#272b38;
+  --accent:#8b83ff; --accent-fg:#10101a; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --g:#6ea0ff; --m:#5b9bff; --t:#fb5b7d; --l:#4d9be0; --y:#f87171; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--font);margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+.logo{font:700 22px var(--head);color:var(--accent);letter-spacing:-.01em}
+.demo{font-size:12px;color:var(--warn);border:1px solid currentColor;border-radius:99px;padding:2px 10px;margin-left:10px;vertical-align:3px;font-family:var(--font);font-weight:600}
+nav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+nav button{border:0;background:none;color:var(--fg);font:inherit;padding:7px 14px;border-radius:9px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--accent);color:var(--accent-fg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font:600 26px var(--head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font:600 16px var(--head);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:99px;padding:5px 14px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .v{font:600 24px var(--head);font-variant-numeric:tabular-nums;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.d{font:600 12px var(--font);white-space:nowrap}.d.up{color:var(--ok)}.d.down{color:var(--bad)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:150px}
+.bars i{flex:1;background:var(--accent);border-radius:2px 2px 0 0;min-height:2px;opacity:.85}
+.bars i:hover{opacity:1}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.plat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;height:190px}
+.plat div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:12px;color:var(--muted);text-align:center}
+.plat b{display:block;width:100%;border-radius:6px 6px 0 0;min-height:2px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.n,th.n{text-align:right}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;border:1px solid var(--line)}
+.badge.active{color:var(--ok)}.badge.paused{color:var(--warn)}.badge.draft,.badge.ended{color:var(--muted)}
+input,select,.btn{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+.btn{cursor:pointer}.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.s{padding:3px 10px;font-size:13px}.btn[disabled]{opacity:.55;cursor:not-allowed}
+.note{color:var(--muted);font-size:13px;margin:0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pgrid .card{display:flex;flex-direction:column;gap:8px}
+@media (max-width:560px){.plat{height:170px;gap:6px}h1{font-size:22px}}
+@media (prefers-reduced-motion:no-preference){.bars i{transition:height .3s}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">◆ AdHub<span class="demo">Demo · Beispieldaten</span></div>
+    <nav role="tablist" aria-label="Bereiche">
+      <button role="tab" data-v="dashboard">Dashboard</button>
+      <button role="tab" data-v="kampagnen">Kampagnen</button>
+      <button role="tab" data-v="plattformen">Plattformen</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+
+<script>
+const PF = {
+  google:{l:"Google Ads",c:"var(--g)"}, meta:{l:"Meta Ads",c:"var(--m)"}, tiktok:{l:"TikTok Ads",c:"var(--t)"},
+  linkedin:{l:"LinkedIn Ads",c:"var(--l)"}, youtube:{l:"YouTube Ads",c:"var(--y)"}
+};
+const ST = {active:"Aktiv",paused:"Pausiert",draft:"Entwurf",ended:"Beendet"};
+const RANGES = [["7","7 Tage",7],["30","30 Tage",30],["90","90 Tage",90],["all","Gesamt",null]];
+const iso = d => d.toISOString().slice(0,10);
+const ago = n => iso(new Date(Date.now()-n*864e5));
+const eur = n => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n);
+const num = n => new Intl.NumberFormat("de-DE").format(Math.round(n));
+const pct = n => n.toLocaleString("de-DE",{maximumFractionDigits:2})+" %";
+const esc = s => String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const dm = s => new Date(s).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+
+// Beispielkampagnen; Tageswerte werden deterministisch erzeugt
+const SEED = [
+ ["c1","Sommer-Sale 2026","google","active",5000,3120,412000,9800,410,"2026-06-01",null],
+ ["c2","Retargeting Warenkorb","meta","active",2500,1740,228000,6100,295,"2026-07-10",null],
+ ["c3","Brand Awareness Gen Z","tiktok","paused",4000,2210,890000,11200,120,"2026-08-01",null],
+ ["c4","B2B Lead Gen","linkedin","active",6000,4380,96000,1900,88,"2026-09-05","2026-12-31"],
+ ["c5","Produktvideo Launch","youtube","ended",3000,3000,540000,7200,160,"2026-05-01","2026-06-30"],
+ ["c6","Black Friday Vorbereitung","meta","draft",8000,0,0,0,0,"2026-11-15","2026-11-30"]
+];
+function build(){
+  const today = ago(0);
+  return SEED.map(([id,name,platform,status,budget,spend,impressions,clicks,conversions,start,end],ci)=>{
+    const c = {id,name,platform,status,budget,spend,impressions,clicks,conversions,start,end,daily:[]};
+    if(status==="draft") return c;
+    const span = Math.max(1, Math.round((new Date(end&&end<today?end:today)-new Date(start))/864e5)+1);
+    for(let i=89;i>=0;i--){
+      const date = ago(i);
+      if(date<start || date>(end||today) || (status==="paused"&&i<14)) continue;
+      const w = .7+.6*Math.abs(Math.sin((i+1)*(ci+2.3)));
+      c.daily.push({date,spend:spend/span*w,impressions:impressions/span*w,clicks:clicks/span*w,conversions:conversions/span*w});
+    }
+    return c;
+  });
+}
+let data = build();
+const state = {range:"30", pf:"all", st:"all", q:""};
+
+function metrics(c, key){
+  const days = RANGES.find(r=>r[0]===key)[2];
+  if(days===null) return {spend:c.spend,impressions:c.impressions,clicks:c.clicks,conversions:c.conversions};
+  const from = ago(days-1);
+  return c.daily.filter(d=>d.date>=from).reduce((a,d)=>({spend:a.spend+d.spend,impressions:a.impressions+d.impressions,clicks:a.clicks+d.clicks,conversions:a.conversions+d.conversions}),{spend:0,impressions:0,clicks:0,conversions:0});
+}
+const sum = arr => arr.reduce((a,m)=>({spend:a.spend+m.spend,impressions:a.impressions+m.impressions,clicks:a.clicks+m.clicks,conversions:a.conversions+m.conversions}),{spend:0,impressions:0,clicks:0,conversions:0});
+const rangeChips = () => `<div class="chips" role="group" aria-label="Zeitraum">${RANGES.map(r=>`<button class="chip" data-range="${r[0]}" aria-pressed="${state.range===r[0]}">${r[1]}</button>`).join("")}</div>`;
+
+function dashboard(){
+  const days = RANGES.find(r=>r[0]===state.range)[2];
+  const tot = sum(data.map(c=>metrics(c,state.range)));
+  let prev = null;
+  if(days){
+    const from = ago(2*days-1), to = ago(days);
+    prev = sum(data.flatMap(c=>c.daily.filter(d=>d.date>=from&&d.date<=to)));
+  }
+  const delta = (cur,old)=>{ if(!old) return ""; const p=(cur-old)/old*100; return `<span class="d ${p>=0?"up":"down"}">${p>=0?"▲":"▼"} ${Math.abs(p).toFixed(0)} %</span>`; };
+  const ctr = tot.impressions? tot.clicks/tot.impressions*100:0, cpc = tot.clicks? tot.spend/tot.clicks:0;
+  const k = [["Ausgaben",eur(tot.spend),delta(tot.spend,prev?.spend)],["Impressionen",num(tot.impressions),delta(tot.impressions,prev?.impressions)],
+    ["Klicks",num(tot.clicks),delta(tot.clicks,prev?.clicks)],["CTR",pct(ctr),""],["Ø CPC",cpc.toFixed(2).replace(".",",")+" €",""],
+    ["Conversions",num(tot.conversions),delta(tot.conversions,prev?.conversions)],["Aktive Kampagnen",String(data.filter(c=>c.status==="active").length),""]];
+  let series = "";
+  if(days){
+    const s = Array.from({length:days},(_,i)=>{const d=ago(days-1-i);return {date:d,spend:data.reduce((a,c)=>a+(c.daily.find(x=>x.date===d)?.spend||0),0)}});
+    const mx = Math.max(1,...s.map(x=>x.spend));
+    series = `<section class="card"><h2>Tägliche Ausgaben</h2><div class="bars" role="img" aria-label="Tägliche Ausgaben der letzten ${days} Tage">${s.map(x=>`<i title="${dm(x.date)}: ${eur(x.spend)}" style="height:${x.spend/mx*100}%"></i>`).join("")}</div><div class="axis"><span>${dm(s[0].date)}</span><span>${dm(s[s.length-1].date)}</span></div></section>`;
+  }
+  const bp = Object.keys(PF).map(p=>({p,spend:data.filter(c=>c.platform===p).reduce((a,c)=>a+metrics(c,state.range).spend,0)}));
+  const mx = Math.max(1,...bp.map(x=>x.spend));
+  return `<div class="row" style="justify-content:space-between;margin-bottom:16px"><h1>Dashboard</h1>${rangeChips()}</div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+  <div class="kpis">${k.map(([l,v,d])=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}${d}</div></div>`).join("")}</div>
+  ${series}
+  <section class="card"><h2>Ausgaben nach Plattform</h2><div class="plat">${bp.map(x=>`<div><span>${eur(x.spend)}</span><b style="height:${x.spend/mx*100}%;background:${PF[x.p].c}"></b><span>${PF[x.p].l.replace(" Ads","")}</span></div>`).join("")}</div></section></div>`;
+}
+
+function campaigns(){
+  const list = data.filter(c=>(state.pf==="all"||c.platform===state.pf)&&(state.st==="all"||c.status===state.st)&&c.name.toLowerCase().includes(state.q.toLowerCase()));
+  const rows = list.map(c=>{
+    const m = metrics(c,state.range), ctr = m.impressions? m.clicks/m.impressions*100:0;
+    return `<tr><td>${esc(c.name)}</td><td><span class="dot" style="background:${PF[c.platform].c}"></span>${PF[c.platform].l}</td>
+    <td><span class="badge ${c.status}">${ST[c.status]}</span></td><td class="n">${eur(c.budget)}</td><td class="n">${eur(m.spend)}</td>
+    <td class="n">${num(m.impressions)}</td><td class="n">${pct(ctr)}</td><td class="n">${num(m.conversions)}</td>
+    <td>${c.status==="active"?`<button class="btn s" data-act="paused" data-id="${c.id}">Pausieren</button>`:""}${c.status==="paused"||c.status==="draft"?`<button class="btn s" data-act="active" data-id="${c.id}">${c.status==="draft"?"Starten":"Fortsetzen"}</button>`:""} <button class="btn s" data-del="${c.id}" style="color:var(--bad)">Löschen</button></td></tr>`;
+  }).join("") || `<tr><td colspan="9" class="note">Keine Kampagnen gefunden.</td></tr>`;
+  const opt = (obj,sel)=>Object.entries(obj).map(([k,v])=>`<option value="${k}"${sel===k?" selected":""}>${v.l||v}</option>`).join("");
+  return `<h1 style="margin-bottom:16px">Kampagnen</h1>
+  <div style="display:flex;flex-direction:column;gap:16px">
+  <form class="card row" id="new"><input id="n-name" placeholder="Neue Kampagne …" required aria-label="Name"><select id="n-pf" aria-label="Plattform">${opt(PF,"google")}</select><input id="n-bud" type="number" min="0" value="1000" style="width:110px" aria-label="Budget in Euro"><button class="btn p">Anlegen</button></form>
+  <div class="row"><input id="q" placeholder="Suchen …" value="${esc(state.q)}" aria-label="Suchen">
+    <select id="f-pf" aria-label="Plattform filtern"><option value="all">Alle Plattformen</option>${opt(PF,state.pf)}</select>
+    <select id="f-st" aria-label="Status filtern"><option value="all">Alle Status</option>${opt(ST,state.st)}</select>
+    <select id="f-r" aria-label="Zeitraum">${RANGES.map(r=>`<option value="${r[0]}"${state.range===r[0]?" selected":""}>${r[1]}</option>`).join("")}</select></div>
+  <div class="card tw"><table><thead><tr><th>Kampagne</th><th>Plattform</th><th>Status</th><th class="n">Budget</th><th class="n">Ausgaben</th><th class="n">Impr.</th><th class="n">CTR</th><th class="n">Conv.</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function plattformen(){
+  const note = {google:"Verbindung per OAuth, inkl. YouTube-Videokampagnen",meta:"Verbindung per OAuth, Token ca. 60 Tage gültig",tiktok:"Verbindung per Marketing-API",linkedin:"noch nicht angebunden",youtube:"läuft über Google Ads"};
+  return `<h1 style="margin-bottom:8px">Plattformen</h1><p class="note" style="margin-bottom:16px">In der echten App verbindest du hier deine Konten. In dieser Demo sind die Schaltflächen ohne Funktion.</p>
+  <div class="pgrid">${Object.entries(PF).map(([p,v])=>{const l=data.filter(c=>c.platform===p);return `<div class="card"><div><span class="dot" style="background:${v.c}"></span><b>${v.l}</b></div>
+  <p class="note">${l.length} Kampagnen · ${eur(l.reduce((a,c)=>a+c.spend,0))} Ausgaben</p><p class="note">${note[p]}</p>
+  <button class="btn" disabled>${p==="youtube"?"Über Google verbinden":p==="linkedin"?"Bald verfügbar":"Konto verbinden"}</button></div>`}).join("")}</div>`;
+}
+
+const views = {dashboard,kampagnen:campaigns,plattformen};
+function view(){ const h=location.hash.slice(1); return views[h]?h:"dashboard"; }
+function render(keepFocus){
+  const v = view();
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.v===v)));
+  const f = keepFocus && document.activeElement?.id;
+  const pos = f && document.activeElement.selectionStart;
+  document.getElementById("view").innerHTML = views[v]();
+  if(f){const el=document.getElementById(f); if(el){el.focus(); if(pos!=null&&el.setSelectionRange)try{el.setSelectionRange(pos,pos)}catch(e){}}}
+}
+document.addEventListener("click",e=>{
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.v){ location.hash=t.dataset.v; return; }
+  if(t.dataset.range){ state.range=t.dataset.range; render(); }
+  if(t.dataset.act){ data.find(c=>c.id===t.dataset.id).status=t.dataset.act; render(); }
+  if(t.dataset.del){ data=data.filter(c=>c.id!==t.dataset.del); render(); }
+});
+document.addEventListener("input",e=>{ if(e.target.id==="q"){ state.q=e.target.value; render(true); } });
+document.addEventListener("change",e=>{
+  const id=e.target.id;
+  if(id==="f-pf") state.pf=e.target.value; else if(id==="f-st") state.st=e.target.value; else if(id==="f-r") state.range=e.target.value; else return;
+  render();
+});
+document.addEventListener("submit",e=>{
+  if(e.target.id!=="new") return; e.preventDefault();
+  const name=document.getElementById("n-name").value.trim(); if(!name) return;
+  data.unshift({id:"n"+Date.now(),name,platform:document.getElementById("n-pf").value,status:"draft",budget:Number(document.getElementById("n-bud").value)||0,spend:0,impressions:0,clicks:0,conversions:0,start:ago(0),end:null,daily:[]});
+  render();
+});
+addEventListener("hashchange",()=>render());
+render();
+</script>
+</body>
+</html>
